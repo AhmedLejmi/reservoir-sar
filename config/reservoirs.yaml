@@ -12,6 +12,16 @@ reservoirs:
     area_of_interest:
       output: config/aoi/shasta.geojson
       buffer_m: 1500
+      diagnostic_max_distance_m: 100
+      connected_water_seeds_lonlat:
+        - [-122.4, 40.73]
+        - [-122.386906, 40.772835]
+        - [-122.232293, 40.77659]
+        - [-122.153061, 40.816587]
+        - [-122.044719, 40.81886]
+        - [-122.36656, 40.842912]
+        - [-122.23446, 40.909178]
+        - [-122.349737, 40.846425]
       source:
         name: USGS National Hydrography Dataset Waterbody Large Scale
         service_url: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer

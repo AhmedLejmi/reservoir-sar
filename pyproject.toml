@@ -8,6 +8,10 @@ version = "0.1.0"
 description = "Satellite radar monitoring of reservoir area and storage."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+]
 
 [project.optional-dependencies]
 dev = [

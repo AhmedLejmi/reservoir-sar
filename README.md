@@ -56,16 +56,31 @@ python test.py
 
 The script searches the Microsoft Planetary Computer for Sentinel-1 radar scenes
 intersecting the Shasta boundary from 2019 to the current date. It prints scene
-counts by month and orbit direction, saves scene details to
-`data/processed/shasta_scene_inventory.csv`, and plots a downsampled preview of
-the latest scene in both vertical-transmit/vertical-receive and
-vertical-transmit/horizontal-receive polarization. The boundary is overlaid in
-cyan; the rectangular image preview may also include surrounding land. It then
-retrieves and plots the Shasta gauge storage observations. The first run may
-take a while because it queries the full scene history and loads one radar
-scene. It also saves the radar preview and gauge chart to
+counts by month and orbit direction (including relative orbit), saves scene
+details to `data/processed/shasta_scene_inventory.csv`, and plots a downsampled
+preview of the latest scene. It retrieves and plots the Shasta gauge storage
+observations, then selects scenes closest to the low, median, and high gauge
+storage quantiles. For those three scenes it reads VH in bounded windows,
+computes an Otsu water threshold, clips the binary mask to the AOI, and retains
+the union of 8-connected components containing the Shasta arm seeds in
+`config/reservoirs.yaml` (individual dry seeds are ignored for that scene). It
+measures area from the raster pixel transform and records pre-filter and retained
+pixel counts, active seeds, valid-data fraction, and orbit metadata. These are
+exploratory baseline masks, not a trained classifier or
+validated storage estimates; visually inspect their QA previews before relying
+on the areas. The first run may take a while because it queries the full scene
+history and reads three full-resolution raster windows. It saves the latest
+radar preview and gauge chart to
 `data/processed/shasta_radar_preview.png` and
-`data/processed/shasta_gauge_storage.png`; these files are local outputs and
-are ignored by Git.
+`data/processed/shasta_gauge_storage.png`, the metrics to
+`data/processed/shasta_otsu_baseline.csv`, georeferenced masks under
+`data/processed/shasta_otsu_masks/`, per-component retained/removed diagnostics
+to `data/processed/shasta_otsu_components.csv`, and manual-review composites
+alongside those masks. The QA composites highlight raw candidates discarded by
+seed connectivity in yellow when the component is at least 500 pixels (0.05
+km2 at 10 m resolution) and comes within 100 m of retained water. The CSV keeps
+disconnected components down to 100 pixels as review candidates, including
+those outside the highlight distance. The highlighting filters do not change
+the mask. Local data outputs are ignored by Git.
 
 Downloaded data, local credentials, and model weight files are excluded from Git.
