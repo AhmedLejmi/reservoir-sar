@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data and model artifacts
+data/
+.conda-env/
+.conda-pkgs/
+*.pt
+*.pth
+*.ckpt
+
+# Local project context
+/chat.json
+/Project #2 Development Plan Reservoir Monitoring from Satellite Radar, Validated.md

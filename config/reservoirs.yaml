@@ -1,0 +1,24 @@
+reservoirs:
+  shasta:
+    name: Shasta Lake
+    state: California
+    gauge:
+      provider: California Data Exchange Center
+      station_id: SHA
+      storage_sensor: 15
+      storage_units: acre-feet
+      elevation_sensor: 6
+      elevation_units: feet
+    area_of_interest:
+      output: config/aoi/shasta.geojson
+      buffer_m: 1500
+      source:
+        name: USGS National Hydrography Dataset Waterbody Large Scale
+        service_url: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer
+        layer_id: 12
+        feature_name: Shasta Lake
+        query_bbox:
+          - -122.55
+          - 40.65
+          - -121.95
+          - 41.05

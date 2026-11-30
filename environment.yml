@@ -1,0 +1,24 @@
+name: reservoir-sar
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - rasterio
+  - geopandas
+  - pyyaml
+  - xarray
+  - rioxarray
+  - dask
+  - pystac-client
+  - planetary-computer
+  - odc-stac
+  - scikit-learn
+  - pandas
+  - matplotlib
+  - ipykernel
+  - pytorch
+  - pytest
+  - ruff
+  - pip
+  - pip:
+    - segmentation-models-pytorch
