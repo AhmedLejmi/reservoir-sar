@@ -1,7 +1,7 @@
 # reservoir-sar
 An end-to-end pipeline for monitoring reservoir surface area and estimating storage from Sentinel-1 radar imagery, validated against gauge data and presented on an interactive map.
 
-> **Status:** Initial project setup. The processing pipeline is not implemented yet.
+> **Status:** Shasta exploratory Otsu baseline is implemented; masks and storage estimates are not yet validated.
 
 ## Development setup
 
@@ -82,5 +82,80 @@ km2 at 10 m resolution) and comes within 100 m of retained water. The CSV keeps
 disconnected components down to 100 pixels as review candidates, including
 those outside the highlight distance. The highlighting filters do not change
 the mask. Local data outputs are ignored by Git.
+
+## Branch-seed robustness experiment
+
+Run the optional six-scene check from the project root with the Conda environment
+active:
+
+```powershell
+python scripts/validate_branch_seed.py
+```
+
+It samples ascending relative-orbit 137 scenes across six gauge-storage
+quantiles and compares the seed-connected mask with a counterfactual mask that
+omits the candidate branch seed. The candidate coordinate is appended in
+memory by the experiment script; it is not part of the production seed list in
+`config/reservoirs.yaml`. Results and QA masks are written under
+`data/processed/`. The current sample found false activations at low and
+mid-low storage, so this candidate is not suitable as a static production seed.
+
+Rebuild the branch-specific reference table and evaluate the exploratory local
+spatial-support rule with:
+
+```powershell
+python scripts/build_branch_benchmark.py
+```
+
+The benchmark records Sentinel-2 support labels, candidate-component area, and
+distance to water retained by the original seven seeds. Its 40 m rule is
+exploratory: six dates are a small sample, and MNDWI/SCL are supporting evidence,
+not ground truth. The script uses local robustness masks and does not change
+production configuration.
+
+Run the independent branch and shadow-control holdout with:
+
+```powershell
+python scripts/run_branch_holdout.py
+```
+
+It writes per-site results to
+`docs/evidence/component-review/branch-holdout-benchmark.csv`. The frozen 40 m
+rule rejected 3 of 4 decisive dry branch cases but missed all 3 separately
+selected water-supported cases. It rejected all 12 decisive dry shadow-control
+cases. The positive-enrichment cases are reported separately because they were
+selected using optical support; the distance-only rule is not suitable for
+production. The original seven production seeds are unchanged.
+
+## Prepare labeling chips
+
+Build the Shasta development chip set with:
+
+```powershell
+python scripts/prepare_labeling_chips.py
+```
+
+This prepares 54 co-registered 256 x 256 chips from 18 scenes, centered on the
+candidate branch, shadow control, and a known-water seed. The manifest and
+rasters are written under Git-ignored `data/labeling/`. Manual labels start at
+255 (unreviewed); Sentinel-2 weak-label suggestions and existing seeded masks
+are provided for review, not as ground truth. Follow
+[`docs/labeling_guideline.md`](docs/labeling_guideline.md) and keep all chips
+from a scene in the same dataset split.
+
+## Weak-label classifier experiment
+
+Run the exploratory scene-grouped Random Forest baseline with:
+
+```powershell
+python scripts/train_weak_label_baseline.py
+```
+
+The model uses VV/VH dB and their difference, trains on 12 scene groups, and
+reserves six whole scene groups for development validation. Its target is the
+unreviewed Sentinel-2 weak-label suggestion, not manual truth. The model and
+metrics are written under Git-ignored `data/models/` and `data/processed/`.
+Current weak-label IoU is 0.445 at the branch and 0.558 at the shadow control;
+this does not establish water accuracy and is not a production model.
 
 Downloaded data, local credentials, and model weight files are excluded from Git.

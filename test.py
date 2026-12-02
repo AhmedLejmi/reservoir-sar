@@ -553,7 +553,9 @@ def save_baseline_preview(
     return preview_path
 
 
-def process_otsu_scene(selection, aoi, seed_lonlats, diagnostic_max_distance_m):
+def process_otsu_scene(
+    selection, aoi, seed_lonlats, diagnostic_max_distance_m, comparison_seed_index=None
+):
     item = selection["item"]
     scene_date = pd.Timestamp(item.datetime).strftime("%Y%m%d")
     mask_name = f"{selection['target']}_{scene_date}_{item.id}_water.tif"
@@ -608,6 +610,26 @@ def process_otsu_scene(selection, aoi, seed_lonlats, diagnostic_max_distance_m):
         )
         raw_water = valid & (backscatter_db <= threshold_db)
         connected_water, active_seed_count = retain_seed_connected_water(raw_water, seed_pixels)
+        seed_active_flags = [bool(raw_water[row, column]) for row, column in seed_pixels]
+        comparison_seed_pixel_count = None
+        if comparison_seed_index is not None:
+            if not 0 <= comparison_seed_index < len(seed_pixels):
+                raise ValueError("Comparison seed index is outside the configured seed list.")
+            other_seed_pixels = [
+                point for index, point in enumerate(seed_pixels) if index != comparison_seed_index
+            ]
+            active_other_seeds = [
+                point for point in other_seed_pixels if raw_water[point[0], point[1]]
+            ]
+            if active_other_seeds:
+                connected_without_comparison_seed, _ = retain_seed_connected_water(
+                    raw_water, other_seed_pixels
+                )
+            else:
+                connected_without_comparison_seed = np.zeros_like(raw_water)
+            comparison_seed_pixel_count = int(
+                np.count_nonzero(connected_water & ~connected_without_comparison_seed)
+            )
         diagnostic_eligible = nearby_water_mask(
             connected_water, diagnostic_max_distance_m / np.sqrt(pixel_area_m2)
         )
@@ -649,6 +671,7 @@ def process_otsu_scene(selection, aoi, seed_lonlats, diagnostic_max_distance_m):
         "threshold_db": threshold_db,
         "seed_count": len(seed_lonlats),
         "active_seed_count": active_seed_count,
+        "seed_active_flags": ";".join("1" if active else "0" for active in seed_active_flags),
         "seed_coordinates_lonlat": ";".join(
             f"{longitude:.6f},{latitude:.6f}" for longitude, latitude in seed_lonlats
         ),
@@ -663,6 +686,12 @@ def process_otsu_scene(selection, aoi, seed_lonlats, diagnostic_max_distance_m):
         "qc_flag": "pass" if valid_fraction >= 0.95 else "low_valid_fraction",
         "mask_path": str(mask_path.relative_to(ROOT)),
     }
+    if comparison_seed_index is not None:
+        result["comparison_seed_active"] = seed_active_flags[comparison_seed_index]
+        result["comparison_seed_added_pixel_count"] = comparison_seed_pixel_count
+        result["comparison_seed_added_area_km2"] = water_area_km2(
+            comparison_seed_pixel_count, pixel_area_m2
+        )
     print("Creating downsampled QA composite.", flush=True)
     preview_path = save_baseline_preview(
         item, window, projected_aoi, mask_path, raw_water, removed_candidates, result

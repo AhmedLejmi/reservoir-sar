@@ -21,7 +21,6 @@ reservoirs:
         - [-122.044719, 40.81886]
         - [-122.36656, 40.842912]
         - [-122.23446, 40.909178]
-        - [-122.349737, 40.846425]
       source:
         name: USGS National Hydrography Dataset Waterbody Large Scale
         service_url: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer
