@@ -158,4 +158,25 @@ metrics are written under Git-ignored `data/models/` and `data/processed/`.
 Current weak-label IoU is 0.445 at the branch and 0.558 at the shadow control;
 this does not establish water accuracy and is not a production model.
 
+## Preliminary gauge validation
+
+Run the monthly Otsu-area experiment and chronological storage evaluation with:
+
+```powershell
+python scripts/run_shasta_temporal_validation.py
+```
+
+The runner selects one gauge-matched scene per month on ascending relative orbit
+137, resumes completed masks, and fits an isotonic area-to-storage curve on the
+first 60% of dates. The remaining dates are compared with a monthly seasonal
+climatology. Outputs are written under Git-ignored `data/processed/`.
+
+The current 2019-2026 run contains 95 monthly scenes. On the later 38-date test
+period, observed area and gauge storage have Spearman rho 0.928; isotonic storage
+MAE is about 317,488 acre-feet versus 801,362 acre-feet for the seasonal baseline
+(skill 0.604). Correlation of monthly area and storage changes is 0.634. Treat
+these as preliminary Shasta results: the Otsu masks are not manually validated,
+10.5% of test areas fall outside the training area range, and this is not
+segmentation accuracy or multi-reservoir validation.
+
 Downloaded data, local credentials, and model weight files are excluded from Git.

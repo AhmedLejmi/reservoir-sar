@@ -25,6 +25,7 @@ from reservoir_sar.baseline import (
     water_area_km2,
     water_component_diagnostics,
 )
+from reservoir_sar.hydrology import aggregate_daily_gauge
 
 ROOT = Path(__file__).resolve().parent
 AOI_PATH = ROOT / "config" / "aoi" / "shasta.geojson"
@@ -110,7 +111,7 @@ def cdec_daily(station, sensor=15, start="2019-01-01", end=None):
             value_column: pd.to_numeric(df["value"], errors="coerce"),
         }
     )
-    return out.dropna(subset=["date", value_column]).sort_values("date").reset_index(drop=True)
+    return aggregate_daily_gauge(out, value_column=value_column)
 
 
 def search_scenes(aoi, start_date, end_date):

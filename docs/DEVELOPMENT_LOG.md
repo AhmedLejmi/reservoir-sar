@@ -1,7 +1,7 @@
 # Development Problem Log
 
 **Project:** Reservoir monitoring from Sentinel-1 radar, starting with Shasta Lake
-**Updated:** 2026-12-02
+**Updated:** 2026-12-03
 **Purpose:** Record observed problems, their causes, fixes, verification, and issues to watch next. Generated data remain under ignored `data/`; selected diagnostic images are copied into `docs/evidence/` so the explanations remain reviewable in Git.
 
 ## Observed Issues and Resolutions
@@ -105,7 +105,17 @@
 - **Resolution:** Add `scripts/train_weak_label_baseline.py` and `src/reservoir_sar/weak_label_model.py`. A Random Forest uses VV dB, VH dB, and VV-minus-VH. It samples up to 2,000 pixels per class per chip, trains on 12 complete scene groups, and reserves six complete groups (including the three positive-enrichment dates) for development validation. Model and metric artifacts remain under ignored `data/`.
 - **Result:** Against unreviewed S2 heuristic labels, overall validation IoU is 0.841, but site IoU is 0.944 for known water, 0.445 for the candidate branch, and 0.558 for the shadow control. Predicted water fractions exceed weak-label fractions at both problem sites (branch 6.5% vs 3.2%; shadow 11.8% vs 7.1%). Pixel accuracy is inflated by large land backgrounds.
 - **Interpretation:** This is a pipeline/baseline exercise, not model accuracy against truth. Its weak labels are S2/MNDWI/SCL heuristics, and the poor branch/shadow agreement shows those references and/or SAR features need manual review. Do not treat this RF artifact as a deployable classifier or use its weak-label metrics as validation.
-- **Next gate:** Manually label the 54-chip development set, preserve 255 for uncertain pixels, then rerun the scene-grouped baseline against reviewed labels. Only after label QA should the project begin U-Net experiments or freeze a final temporal test set.
+- **Status at the time:** The 54-chip set was left machine-suggested and unreviewed. At the project owner's direction, no automated suggestions were promoted to manual truth; work moved to gauge validation of the existing Otsu area pipeline.
+
+### 14. Automated monthly area-to-storage validation
+
+- **Need:** The original Otsu CSV had only three scenes, which could not support chronological validation. The scene inventory contained 1,080 scenes, including 365 ascending relative-orbit 137 scenes over 95 months.
+- **Resolution:** Add `src/reservoir_sar/hydrology.py` and `scripts/run_shasta_temporal_validation.py`. The runner selects one scene nearest the middle of each month, matches CDEC storage within one day, processes it with the unchanged seven production seeds, checkpoints results, retries remote raster-read failures with refreshed signed URLs, and logs unresolved failures. It uses 57 dates for training and 38 later dates for testing.
+- **Gauge cleanup:** The CDEC response contained 23 duplicated observation dates. Average duplicate values by normalized observation date before matching, yielding 2,867 unique daily records and avoiding row-order-dependent gauge matches.
+- **Result:** All 95 monthly scenes passed the existing valid-data QC. In the later test period (2023-10-16 through 2026-11-18), area/storage Spearman rho was 0.928. Isotonic storage MAE was 317,488 acre-feet versus 801,362 acre-feet for the training-period monthly climatology, for skill 0.604. Monthly area/storage change rho was 0.634 across 37 month-to-month pairs.
+- **Interpretation and limitations:** These results support a promising preliminary Shasta signal but do not validate pixel-level segmentation. Otsu masks remain unreviewed, only one reservoir and one relative orbit are evaluated, and 10.5% of test areas are outside the training area range where isotonic predictions clip. The one earlier transient COG read failure succeeded on rerun; the final failure log is empty. The 54 S2-derived label suggestions remain suggestions, and their manual templates remain blank/unreviewed.
+- **Verification:** 22 tests pass; Ruff lint, format, and whitespace checks pass. The 95-row area series, 57/38 prediction split, metric JSON, gauge CSV, and masks are local under ignored `data/processed/` and `data/labeling/`.
+- **Next:** Review orbit/platform/season residuals and inspect representative QA masks; test robustness against a second orbit and an independent time window. Then add uncertainty intervals and additional reservoirs. Continue keeping the candidate branch seed excluded from production.
 
 ## Preserved Single-Seed Evidence
 
