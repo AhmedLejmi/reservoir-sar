@@ -16,6 +16,67 @@ def _spearman_rho(left, right):
     return float(np.dot(left_centered, right_centered) / denominator)
 
 
+def moving_block_bootstrap_intervals(
+    test,
+    *,
+    n_bootstrap=1000,
+    block_size=3,
+    random_state=20261203,
+):
+    required = {
+        "water_area_km2",
+        "gauge_storage_af",
+        "isotonic_storage_af",
+        "seasonal_climatology_storage_af",
+    }
+    if not required.issubset(test.columns):
+        raise ValueError(f"Test predictions must include {sorted(required)}.")
+    if n_bootstrap < 1:
+        raise ValueError("Bootstrap replicate count must be positive.")
+    count = len(test)
+    if block_size < 1 or block_size > count:
+        raise ValueError("Bootstrap block size must fit the test sample.")
+
+    area = test["water_area_km2"].to_numpy(dtype=float)
+    observed = test["gauge_storage_af"].to_numpy(dtype=float)
+    predicted = test["isotonic_storage_af"].to_numpy(dtype=float)
+    seasonal = test["seasonal_climatology_storage_af"].to_numpy(dtype=float)
+    random = np.random.default_rng(random_state)
+    samples = {
+        "test_area_storage_spearman_rho": [],
+        "isotonic_storage_mae_af": [],
+        "seasonal_climatology_mae_af": [],
+        "skill_vs_seasonal_climatology": [],
+    }
+
+    for _ in range(n_bootstrap):
+        indices = []
+        while len(indices) < count:
+            start = int(random.integers(0, count - block_size + 1))
+            indices.extend(range(start, start + block_size))
+        indices = np.asarray(indices[:count])
+        isotonic_mae = float(np.mean(np.abs(predicted[indices] - observed[indices])))
+        seasonal_mae = float(np.mean(np.abs(seasonal[indices] - observed[indices])))
+        rho = _spearman_rho(area[indices], observed[indices])
+        samples["test_area_storage_spearman_rho"].append(rho)
+        samples["isotonic_storage_mae_af"].append(isotonic_mae)
+        samples["seasonal_climatology_mae_af"].append(seasonal_mae)
+        samples["skill_vs_seasonal_climatology"].append(
+            1 - isotonic_mae / seasonal_mae if seasonal_mae > 0 else np.nan
+        )
+
+    intervals = {}
+    for metric, values in samples.items():
+        finite_values = np.asarray(values, dtype=float)
+        finite_values = finite_values[np.isfinite(finite_values)]
+        intervals[metric] = (
+            [float(value) for value in np.percentile(finite_values, [2.5, 97.5])]
+            if finite_values.size
+            else None
+        )
+    return intervals
+
+
 def aggregate_daily_gauge(gauge, value_column="storage_af"):
     required = {"date", value_column}
     if not required.issubset(gauge.columns):
@@ -30,6 +91,29 @@ def aggregate_daily_gauge(gauge, value_column="storage_af"):
         .groupby("date", as_index=False, sort=True)[value_column]
         .mean()
     )
+
+
+def _grouped_test_metrics(test, group_column):
+    summaries = {}
+    for group, rows in test.groupby(group_column, dropna=False, sort=True):
+        observed = rows["gauge_storage_af"].to_numpy(dtype=float)
+        predicted = rows["isotonic_storage_af"].to_numpy(dtype=float)
+        seasonal = rows["seasonal_climatology_storage_af"].to_numpy(dtype=float)
+        seasonal_mae = float(np.mean(np.abs(seasonal - observed)))
+        rho = _spearman_rho(rows["water_area_km2"], observed)
+        summaries[str(group)] = {
+            "n_test": len(rows),
+            "area_storage_spearman_rho": float(rho) if np.isfinite(rho) else None,
+            "isotonic_storage_mae_af": float(np.mean(np.abs(predicted - observed))),
+            "isotonic_storage_bias_af": float(np.mean(predicted - observed)),
+            "seasonal_climatology_mae_af": seasonal_mae,
+            "skill_vs_seasonal_climatology": (
+                float(1 - np.mean(np.abs(predicted - observed)) / seasonal_mae)
+                if seasonal_mae > 0
+                else None
+            ),
+        }
+    return summaries
 
 
 def select_monthly_scenes(
@@ -146,6 +230,7 @@ def evaluate_temporal_storage(area, train_fraction=0.6):
         change_rho = float(value) if np.isfinite(value) else None
 
     test_rho = _spearman_rho(test["water_area_km2"], test["gauge_storage_af"])
+    test["storage_residual_af"] = test["isotonic_storage_af"] - test["gauge_storage_af"]
     train_min = float(train["water_area_km2"].min())
     train_max = float(train["water_area_km2"].max())
     metrics = {
@@ -170,6 +255,34 @@ def evaluate_temporal_storage(area, train_fraction=0.6):
         "monthly_change_pairs": len(area_change),
         "train_area_range_km2": [train_min, train_max],
     }
+    test["season"] = test["date"].dt.month.map(
+        {
+            12: "winter",
+            1: "winter",
+            2: "winter",
+            3: "spring",
+            4: "spring",
+            5: "spring",
+            6: "summer",
+            7: "summer",
+            8: "summer",
+            9: "autumn",
+            10: "autumn",
+            11: "autumn",
+        }
+    )
+    metrics["test_by_season"] = _grouped_test_metrics(test, "season")
+    if "platform" in test:
+        test["platform_group"] = test["platform"].fillna("unknown").str.upper()
+        metrics["test_by_platform"] = _grouped_test_metrics(test, "platform_group")
+    bootstrap_block_size = min(3, len(test))
+    metrics["confidence_intervals_95"] = moving_block_bootstrap_intervals(
+        test, block_size=bootstrap_block_size
+    )
+    metrics["bootstrap_method"] = "moving_block_bootstrap"
+    metrics["bootstrap_block_months"] = bootstrap_block_size
+    metrics["bootstrap_replicates"] = 1000
+    metrics["bootstrap_random_state"] = 20261203
 
     train["partition"] = "train"
     train["isotonic_storage_af"] = np.nan

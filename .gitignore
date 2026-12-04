@@ -230,6 +230,14 @@ data/
 *.pth
 *.ckpt
 
+# Public, compact dashboard snapshot is committed; local additions stay ignored.
+!web/data/
+web/data/*
+!web/data/shasta.json
+!web/data/previews/
+web/data/previews/*
+!web/data/previews/*.jpg
+
 # Local project context
 /chat.json
 /Project #2 Development Plan Reservoir Monitoring from Satellite Radar, Validated.md

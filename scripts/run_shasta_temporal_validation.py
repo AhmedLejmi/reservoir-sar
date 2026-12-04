@@ -16,13 +16,9 @@ import test as baseline_pipeline
 from reservoir_sar.hydrology import evaluate_temporal_storage, select_monthly_scenes
 
 INVENTORY_PATH = ROOT / "data" / "processed" / "shasta_scene_inventory.csv"
-OUTPUT_PATH = ROOT / "data" / "processed" / "shasta_temporal_area_r137.csv"
 GAUGE_PATH = ROOT / "data" / "processed" / "shasta_gauge_daily.csv"
-PREDICTIONS_PATH = ROOT / "data" / "processed" / "shasta_temporal_predictions_r137.csv"
-METRICS_PATH = ROOT / "data" / "processed" / "shasta_temporal_metrics_r137.json"
-FAILURES_PATH = ROOT / "data" / "processed" / "shasta_temporal_failures_r137.csv"
 COLLECTION = "sentinel-1-rtc"
-RELATIVE_ORBIT = 137
+DEFAULT_RELATIVE_ORBIT = 137
 MAX_READ_ATTEMPTS = 3
 
 
@@ -62,7 +58,19 @@ def build_selection(row, item):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Build and validate a monthly Shasta Otsu area series on relative orbit 137."
+        description="Build and validate a monthly Shasta Otsu area series on one orbit."
+    )
+    parser.add_argument(
+        "--orbit-direction",
+        choices=("ascending", "descending"),
+        default="ascending",
+        help="Orbit direction to analyze (default: ascending).",
+    )
+    parser.add_argument(
+        "--relative-orbit",
+        type=int,
+        default=DEFAULT_RELATIVE_ORBIT,
+        help=f"Relative orbit number (default: {DEFAULT_RELATIVE_ORBIT}).",
     )
     parser.add_argument(
         "--limit",
@@ -75,6 +83,16 @@ def main():
         help="Reprocess scenes even when their masks and area rows already exist.",
     )
     args = parser.parse_args()
+    output_path = ROOT / "data" / "processed" / f"shasta_temporal_area_r{args.relative_orbit}.csv"
+    predictions_path = (
+        ROOT / "data" / "processed" / f"shasta_temporal_predictions_r{args.relative_orbit}.csv"
+    )
+    metrics_path = (
+        ROOT / "data" / "processed" / f"shasta_temporal_metrics_r{args.relative_orbit}.json"
+    )
+    failures_path = (
+        ROOT / "data" / "processed" / f"shasta_temporal_failures_r{args.relative_orbit}.csv"
+    )
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive.")
     if not INVENTORY_PATH.exists():
@@ -86,16 +104,17 @@ def main():
     selected = select_monthly_scenes(
         inventory,
         gauge,
-        orbit_direction="ascending",
-        relative_orbit=RELATIVE_ORBIT,
+        orbit_direction=args.orbit_direction,
+        relative_orbit=args.relative_orbit,
         tolerance_days=1,
     )
     if args.limit is not None:
         selected = selected.head(args.limit)
 
     print(
-        f"Selected {len(selected)} gauge-matched monthly scenes on ascending relative "
-        f"orbit {RELATIVE_ORBIT} from {selected['month'].min()} to {selected['month'].max()}."
+        f"Selected {len(selected)} gauge-matched monthly scenes on {args.orbit_direction} "
+        f"relative orbit {args.relative_orbit} from {selected['month'].min()} "
+        f"to {selected['month'].max()}."
     )
     items = fetch_selected_items(selected["scene_id"].tolist())
     aoi = baseline_pipeline.load_aoi(baseline_pipeline.AOI_PATH)
@@ -106,9 +125,9 @@ def main():
         baseline_pipeline.RESERVOIR_CONFIG_PATH
     )
 
-    previous = pd.read_csv(OUTPUT_PATH) if OUTPUT_PATH.exists() else pd.DataFrame()
+    previous = pd.read_csv(output_path) if output_path.exists() else pd.DataFrame()
     cached = {row["scene_id"]: row for row in previous.to_dict("records") if "scene_id" in row}
-    failures = pd.read_csv(FAILURES_PATH).to_dict("records") if FAILURES_PATH.exists() else []
+    failures = pd.read_csv(failures_path).to_dict("records") if failures_path.exists() else []
     results = []
     component_diagnostics = []
     for row in selected.itertuples(index=False):
@@ -124,6 +143,7 @@ def main():
                         "target_storage_af": selection["target_storage_af"],
                         "gauge_date": selection["gauge_date"].strftime("%Y-%m-%d"),
                         "gauge_storage_af": selection["gauge_storage_af"],
+                        "platform": row.platform,
                     }
                 )
                 results.append(cached_row)
@@ -151,52 +171,69 @@ def main():
                 failure = {
                     "month": row.month,
                     "scene_id": row.scene_id,
+                    "orbit_direction": args.orbit_direction,
+                    "relative_orbit": args.relative_orbit,
                     "error_type": type(error).__name__,
                     "error": str(error),
                 }
                 failures = [entry for entry in failures if entry.get("scene_id") != row.scene_id]
                 failures.append(failure)
-                write_csv_checkpoint(pd.DataFrame(failures), FAILURES_PATH)
+                write_csv_checkpoint(pd.DataFrame(failures), failures_path)
                 print(
                     f"Skipping {row.scene_id} after {MAX_READ_ATTEMPTS} raster read failures; "
-                    f"recorded in {FAILURES_PATH.relative_to(ROOT)}."
+                    f"recorded in {failures_path.relative_to(ROOT)}."
                 )
         if result is None:
             continue
+        result["platform"] = row.platform
         failures = [entry for entry in failures if entry.get("scene_id") != row.scene_id]
         if failures:
-            write_csv_checkpoint(pd.DataFrame(failures), FAILURES_PATH)
+            write_csv_checkpoint(pd.DataFrame(failures), failures_path)
         results.append(result)
         component_diagnostics.extend(
             {"month": row.month, "scene_id": row.scene_id, **component} for component in diagnostics
         )
-        write_csv_checkpoint(pd.DataFrame(results), OUTPUT_PATH)
+        write_csv_checkpoint(pd.DataFrame(results), output_path)
 
     completed_scene_ids = {result["scene_id"] for result in results}
     failures = [
         failure for failure in failures if failure.get("scene_id") not in completed_scene_ids
     ]
     write_csv_checkpoint(
-        pd.DataFrame(failures, columns=["month", "scene_id", "error_type", "error"]),
-        FAILURES_PATH,
+        pd.DataFrame(
+            failures,
+            columns=[
+                "month",
+                "scene_id",
+                "orbit_direction",
+                "relative_orbit",
+                "error_type",
+                "error",
+            ],
+        ),
+        failures_path,
     )
     area = pd.DataFrame(results)
-    write_csv_checkpoint(area, OUTPUT_PATH)
+    write_csv_checkpoint(area, output_path)
     valid_area = area.loc[area["qc_flag"] == "pass"].copy()
     if len(valid_area) < 5:
         print("Fewer than five QC-passing scenes; saved area rows but skipped temporal evaluation.")
         return
 
     metrics, predictions = evaluate_temporal_storage(valid_area, train_fraction=0.6)
-    write_csv_checkpoint(predictions, PREDICTIONS_PATH)
-    METRICS_PATH.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
-    diagnostics_path = ROOT / "data" / "processed" / "shasta_temporal_components_r137.csv"
+    metrics["orbit_direction"] = args.orbit_direction
+    metrics["relative_orbit"] = args.relative_orbit
+    write_csv_checkpoint(predictions, predictions_path)
+    metrics_path.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    diagnostics_path = (
+        ROOT / "data" / "processed" / f"shasta_temporal_components_r{args.relative_orbit}.csv"
+    )
     if component_diagnostics:
         write_csv_checkpoint(pd.DataFrame(component_diagnostics), diagnostics_path)
     print(json.dumps(metrics, indent=2))
-    print(f"Saved temporal area series to {OUTPUT_PATH.relative_to(ROOT)}.")
-    print(f"Saved out-of-time predictions to {PREDICTIONS_PATH.relative_to(ROOT)}.")
-    print(f"Saved preliminary validation metrics to {METRICS_PATH.relative_to(ROOT)}.")
+    print(f"Saved temporal area series to {output_path.relative_to(ROOT)}.")
+    print(f"Saved out-of-time predictions to {predictions_path.relative_to(ROOT)}.")
+    print(f"Saved preliminary validation metrics to {metrics_path.relative_to(ROOT)}.")
 
 
 if __name__ == "__main__":

@@ -21,6 +21,8 @@ dependencies:
   - pytorch
   - pytest
   - ruff
+  - fastapi
+  - uvicorn
   - pip
   - pip:
     - segmentation-models-pytorch

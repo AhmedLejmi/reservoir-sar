@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1d27">
+  <title>Reservoir SAR | Project presentation</title>
+  <style>
+    :root { --ink:#102832; --muted:#647982; --teal:#087f82; --amber:#d58a32; --paper:#f3f7f6; --navy:#0a1d27; --line:#dce6e8; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--navy); font-family:Inter,"Segoe UI",Arial,sans-serif; }
+    .deck { min-height:100vh; display:grid; place-items:center; padding:24px 24px 86px; }
+    .slide { display:none; width:min(1120px,96vw); min-height:min(680px,78vh); aspect-ratio:16/9; overflow:hidden; position:relative; border-radius:20px; padding:58px 68px; background:var(--paper); box-shadow:0 28px 80px rgba(0,0,0,.32); }
+    .slide.active { display:flex; flex-direction:column; }
+    .cover { color:white; background:radial-gradient(ellipse at 87% 14%,rgba(39,155,148,.42),transparent 34%),linear-gradient(125deg,#0b202b,#123844 77%,#125457); }
+    .kicker { color:var(--teal); font-size:12px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    .cover .kicker { color:#91d6cc; }
+    h1 { font-size:clamp(42px,6vw,76px); line-height:.98; letter-spacing:-.055em; margin:23px 0 18px; max-width:790px; }
+    h2 { margin:13px 0 16px; font-size:clamp(30px,4vw,47px); letter-spacing:-.045em; line-height:1.04; }
+    h3 { margin:0 0 10px; font-size:18px; letter-spacing:-.02em; }
+    p { margin:0; color:var(--muted); font-size:clamp(16px,1.8vw,21px); line-height:1.55; }
+    .cover p { color:#c7dcdf; max-width:680px; }
+    .cover-stats { display:flex; gap:44px; margin-top:auto; padding-top:36px; }
+    .cover-stats strong { display:block; font-size:30px; letter-spacing:-.04em; }
+    .cover-stats span { display:block; color:#b5cdd1; margin-top:5px; font-size:12px; }
+    .content { display:grid; grid-template-columns:1fr 1fr; gap:36px; align-items:center; flex:1; }
+    .content.one { grid-template-columns:1fr; }
+    .content img { width:100%; max-height:430px; object-fit:contain; border-radius:14px; }
+    .content .visual { padding:14px; border:1px solid var(--line); border-radius:16px; background:white; }
+    .bullets { display:grid; gap:14px; margin:20px 0 0; padding:0; list-style:none; }
+    .bullets li { display:flex; gap:12px; align-items:flex-start; color:#405b64; line-height:1.5; font-size:16px; }
+    .bullets li:before { content:""; flex:0 0 8px; height:8px; margin-top:8px; border-radius:50%; background:var(--teal); }
+    .metric-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+    .metric { padding:22px; border-radius:14px; border:1px solid var(--line); background:white; }
+    .metric strong { display:block; font-size:34px; color:var(--teal); letter-spacing:-.05em; }
+    .metric span { display:block; margin-top:7px; color:var(--muted); font-size:13px; }
+    .pipeline { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:30px; }
+    .step { position:relative; min-height:140px; padding:18px 14px; border:1px solid var(--line); border-radius:14px; background:white; }
+    .step b { display:block; color:var(--teal); font-size:11px; letter-spacing:.12em; }
+    .step strong { display:block; margin:12px 0 6px; font-size:15px; }
+    .step span { color:var(--muted); font-size:12px; line-height:1.5; }
+    .quote { margin-top:auto; padding:22px 26px; border-left:4px solid var(--amber); border-radius:0 12px 12px 0; background:#fff; color:#36515b; font-size:19px; line-height:1.5; }
+    .small { font-size:13px; }
+    .source { position:absolute; left:68px; bottom:24px; color:#87979b; font-size:10px; }
+    .toolbar { position:fixed; z-index:5; bottom:0; left:0; right:0; display:flex; align-items:center; justify-content:center; gap:16px; padding:14px; background:rgba(10,29,39,.96); color:#d5e0e2; }
+    button { border:1px solid rgba(255,255,255,.22); background:#183844; color:#fff; border-radius:9px; padding:9px 14px; font:inherit; cursor:pointer; }
+    button:hover { background:#23515b; }
+    .counter { min-width:62px; text-align:center; font-size:12px; font-variant-numeric:tabular-nums; }
+    .progress { position:fixed; bottom:0; left:0; height:3px; z-index:6; background:#70d0bc; transition:width .2s; }
+    .hint { position:fixed; right:18px; bottom:18px; color:#9bb2b8; font-size:10px; }
+    @media(max-width:700px) {
+      .deck { padding:10px 10px 78px; }
+      .slide { width:100%; min-height:calc(100vh - 100px); aspect-ratio:auto; padding:28px 24px 55px; border-radius:14px; }
+      .content,.content.one { grid-template-columns:1fr; gap:20px; }
+      .content img { max-height:240px; } .pipeline { grid-template-columns:1fr 1fr; }
+      .step { min-height:100px; } .cover-stats { gap:16px; flex-wrap:wrap; }
+      .source { left:24px; bottom:15px; }
+      .hint { display:none; }
+    }
+    @media print {
+      body { background:white; } .deck { display:block; padding:0; }
+      .slide,.slide.active { display:flex !important; width:100%; height:100vh; min-height:0; border-radius:0; box-shadow:none; page-break-after:always; }
+      .toolbar,.progress,.hint { display:none; }
+    }
+  </style>
+</head>
+<body>
+<main class="deck" aria-live="polite">
+  <section class="slide cover active">
+    <div class="kicker">Remote sensing · Hydrology · California</div>
+    <h1>Reading reservoir levels from radar.</h1>
+    <p>An end-to-end Sentinel-1 monitoring pipeline for Shasta Lake, paired with public gauge data and evaluated on future dates.</p>
+    <div class="cover-stats">
+      <div><strong>0.928</strong><span>out-of-time Spearman ρ</span></div>
+      <div><strong>317K AF</strong><span>storage MAE on test dates</span></div>
+      <div><strong>95 months</strong><span>2019–2026 observations</span></div>
+    </div>
+    <div class="source">Reservoir SAR · Project overview</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">01 · The problem</div>
+    <h2>Reservoir visibility is valuable—and often incomplete.</h2>
+    <div class="content">
+      <div>
+        <p>Optical imagery can be obscured by clouds. Gauge networks provide precise readings where stations exist, but remote sensing offers a complementary view of changing water extent.</p>
+        <ul class="bullets">
+          <li>Synthetic Aperture Radar (SAR) operates day and night, through cloud cover.</li>
+          <li>Calm open water often returns a weaker radar signal than surrounding land.</li>
+          <li>Shasta Lake provides a real-world case to test the area-to-storage relationship.</li>
+        </ul>
+      </div>
+      <div class="visual"><img src="assets/shasta_dashboard_preview.png" alt="Shasta Lake dashboard visual"></div>
+    </div>
+    <div class="source">Project scope: Shasta Lake, California · 2019–2026</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">02 · Data foundation</div>
+    <h2>Two independent data streams. One testable signal.</h2>
+    <div class="content">
+      <div>
+        <h3>Satellite observations</h3>
+        <ul class="bullets">
+          <li>Sentinel-1 RTC imagery from Microsoft Planetary Computer.</li>
+          <li>VH polarization, monthly scenes, ascending relative orbit 137.</li>
+          <li>Windowed raster reads keep processing focused on the reservoir.</li>
+        </ul>
+        <h3 style="margin-top:24px">Gauge reference</h3>
+        <ul class="bullets">
+          <li>Daily storage observations from California DWR CDEC station SHA.</li>
+          <li>Units and UTC acquisition dates carried through processing.</li>
+        </ul>
+      </div>
+      <div class="metric-grid">
+        <div class="metric"><strong>95</strong><span>matched monthly observations</span></div>
+        <div class="metric"><strong>57 / 38</strong><span>fit dates / later test dates</span></div>
+        <div class="metric"><strong>2019–26</strong><span>analysis period</span></div>
+        <div class="metric"><strong>SHA</strong><span>CDEC station identifier</span></div>
+      </div>
+    </div>
+    <div class="source">Sources: Sentinel-1 RTC · CDEC · USGS National Hydrography Dataset</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">03 · Processing pipeline</div>
+    <h2>From radar backscatter to a reservoir signal.</h2>
+    <div class="content one">
+      <p>The pipeline is designed to be inspectable: each transformation has a defined geospatial or hydrological role.</p>
+      <div class="pipeline">
+        <div class="step"><b>01 · SEARCH</b><strong>STAC scenes</strong><span>Find scenes intersecting the Shasta study boundary.</span></div>
+        <div class="step"><b>02 · PREPARE</b><strong>VH in dB</strong><span>Read a bounded window and convert linear power.</span></div>
+        <div class="step"><b>03 · CLASSIFY</b><strong>Otsu + seeds</strong><span>Threshold candidates; retain seeded connected water.</span></div>
+        <div class="step"><b>04 · MEASURE</b><strong>Area series</strong><span>Count projected pixels and aggregate monthly samples.</span></div>
+        <div class="step"><b>05 · VALIDATE</b><strong>Gauge curve</strong><span>Fit isotonic mapping and compare future dates.</span></div>
+      </div>
+      <div class="quote">Key engineering choice: retain orbit, platform, scene identifiers, QC fields, and a time-ordered evaluation split.</div>
+    </div>
+    <div class="source">Otsu = histogram-based threshold selection · Isotonic = monotonic regression</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">04 · Evaluation design</div>
+    <h2>Test on later observations, not the dates used to fit.</h2>
+    <div class="content">
+      <div>
+        <ul class="bullets">
+          <li>Sort 95 gauge-matched monthly records chronologically.</li>
+          <li>Fit the monotonic area-to-storage curve on the first 57 dates (60%).</li>
+          <li>Evaluate on the later 38 dates—October 2023 to November 2026.</li>
+          <li>Compare against monthly seasonal climatology.</li>
+          <li>Use moving-block bootstrap intervals with three-month blocks.</li>
+        </ul>
+        <div class="quote">A temporal holdout asks the practical question: does a relationship learned from the past track later storage?</div>
+      </div>
+      <div class="visual"><img src="assets/shasta_area_storage.png" alt="Area versus gauge storage with chronological fit and test split"></div>
+    </div>
+    <div class="source">Evaluation protocol: 1,000 moving-block bootstrap replicates</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">05 · Results</div>
+    <h2>Radar area carries a useful storage signal.</h2>
+    <div class="content">
+      <div class="metric-grid">
+        <div class="metric"><strong>0.928</strong><span>Test Spearman rho · 95% interval 0.797–0.959</span></div>
+        <div class="metric"><strong>317,488</strong><span>Isotonic storage MAE · acre-feet</span></div>
+        <div class="metric"><strong>801,362</strong><span>Seasonal baseline MAE · acre-feet</span></div>
+        <div class="metric"><strong>0.604</strong><span>Skill versus seasonal climatology · 95% interval 0.411–0.760</span></div>
+      </div>
+      <div>
+        <div class="visual"><img src="assets/shasta_results_card.png" alt="Validation result card with confidence interval"></div>
+        <p class="small" style="margin-top:15px">Monthly area/storage change rho: 0.634 across 37 month-to-month test pairs.</p>
+      </div>
+    </div>
+    <div class="source">Out-of-time metrics · Shasta only · ascending relative orbit 137</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">06 · Results over time</div>
+    <h2>Seasonal drawdown and refill appear in both records.</h2>
+    <div class="content one">
+      <div class="visual"><img src="assets/shasta_time_series.png" alt="Shasta Lake radar area and gauge storage time series"></div>
+      <p class="small">The shaded interval marks the later test dates. The two plotted measurements use separate units and scales; the chart is intended to show temporal co-movement, not direct magnitude equivalence.</p>
+    </div>
+    <div class="source">Water area (km²) · Gauge storage (acre-feet)</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">07 · Robustness &amp; failure analysis</div>
+    <h2>Test the boundaries of a plausible result.</h2>
+    <div class="content">
+      <div>
+        <ul class="bullets">
+          <li>Seed-connectivity preserves lake arms but can also connect dark non-water patches.</li>
+          <li>A candidate branch seed activated on dry-supported scenes; independent holdout rejected a distance-only rule.</li>
+          <li>Sentinel-1C test skill was weaker than Sentinel-1A; platform, date, and season remain confounded.</li>
+          <li>10.5% of test area measurements lie outside the curve-fit range, where isotonic predictions clip.</li>
+        </ul>
+      </div>
+      <div class="visual"><img src="assets/shasta_demo.gif" alt="Shasta monthly radar-area series demo"></div>
+    </div>
+    <div class="source">Failure analysis and evidence: docs/DEVELOPMENT_LOG.md · docs/evidence/</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">08 · Software &amp; reproducibility</div>
+    <h2>A research workflow packaged as a usable data product.</h2>
+    <div class="content">
+      <div>
+        <ul class="bullets">
+          <li>Python package with reusable raster, baseline, and hydrology modules.</li>
+          <li>Resumable processing with scene-level checkpoints and explicit failure logs.</li>
+          <li>FastAPI endpoints for reservoir metadata, time series, and validation.</li>
+          <li>Static responsive dashboard and browser-based slide deck.</li>
+          <li>26 automated tests, Ruff checks, and GitHub Actions CI.</li>
+        </ul>
+      </div>
+      <div class="visual"><img src="assets/shasta_dashboard_preview.png" alt="Dashboard interface preview"></div>
+    </div>
+    <div class="source">Reproducible local demo · no paid hosting or private API keys required</div>
+  </section>
+
+  <section class="slide">
+    <div class="kicker">09 · Takeaway</div>
+    <h2>A strong first reservoir case—and a clear path to scale.</h2>
+    <div class="content">
+      <div>
+        <p>The Shasta case demonstrates a complete geospatial workflow: satellite discovery, raster processing, area measurement, gauge pairing, out-of-time validation, an interactive dashboard, and a documented API.</p>
+        <ul class="bullets">
+          <li>Extend to additional reservoirs and orbit geometries.</li>
+          <li>Improve water masks using reviewed in-domain labels.</li>
+          <li>Monitor platform drift and report uncertainty as part of the output.</li>
+        </ul>
+      </div>
+      <div class="quote">The project’s central result: a cloud-independent satellite area series tracked later gauge storage at ρ = 0.928, while beating a seasonal reference baseline.</div>
+    </div>
+    <div class="source"><a href="https://github.com/AhmedLejmi/reservoir-sar">github.com/AhmedLejmi/reservoir-sar</a></div>
+  </section>
+</main>
+<div class="toolbar">
+  <button id="prev" type="button" aria-label="Previous slide">← Back</button>
+  <span class="counter" id="counter" aria-live="polite"></span>
+  <button id="next" type="button" aria-label="Next slide">Next →</button>
+  <button id="print" type="button">Print / PDF</button>
+</div>
+<div class="progress" id="progress"></div>
+<div class="hint">Arrow keys · Space · Home/End · P for PDF</div>
+<script>
+const slides = [...document.querySelectorAll(".slide")];
+let current = 0;
+function show(index) {
+  current = Math.max(0, Math.min(slides.length - 1, index));
+  slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+  document.querySelector("#counter").textContent = `${current + 1} / ${slides.length}`;
+  document.querySelector("#progress").style.width = `${(current + 1) / slides.length * 100}%`;
+  history.replaceState(null, "", `#slide-${current + 1}`);
+}
+document.querySelector("#prev").addEventListener("click", () => show(current - 1));
+document.querySelector("#next").addEventListener("click", () => show(current + 1));
+document.querySelector("#print").addEventListener("click", () => window.print());
+document.addEventListener("keydown", event => {
+  if (["ArrowRight", " ", "PageDown"].includes(event.key)) { event.preventDefault(); show(current + 1); }
+  if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); show(current - 1); }
+  if (event.key === "Home") show(0);
+  if (event.key === "End") show(slides.length - 1);
+  if (event.key.toLowerCase() === "p") window.print();
+});
+let startX = null;
+document.addEventListener("touchstart", event => { startX = event.changedTouches[0].screenX; }, {passive:true});
+document.addEventListener("touchend", event => {
+  if (startX == null) return;
+  const delta = event.changedTouches[0].screenX - startX;
+  if (Math.abs(delta) > 60) show(current + (delta < 0 ? 1 : -1));
+  startX = null;
+}, {passive:true});
+show(Math.max(0, Number(location.hash.replace("#slide-", "")) - 1));
+</script>
+</body>
+</html>

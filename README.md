@@ -1,182 +1,218 @@
-# reservoir-sar
-An end-to-end pipeline for monitoring reservoir surface area and estimating storage from Sentinel-1 radar imagery, validated against gauge data and presented on an interactive map.
+# Reservoir SAR
 
-> **Status:** Shasta exploratory Otsu baseline is implemented; masks and storage estimates are not yet validated.
+### Satellite radar reservoir monitoring, validated against public gauge data
 
-## Development setup
+[![CI](https://github.com/AhmedLejmi/reservoir-sar/actions/workflows/ci.yml/badge.svg)](https://github.com/AhmedLejmi/reservoir-sar/actions/workflows/ci.yml)
+[![Publish dashboard](https://github.com/AhmedLejmi/reservoir-sar/actions/workflows/pages.yml/badge.svg)](https://github.com/AhmedLejmi/reservoir-sar/actions/workflows/pages.yml)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f.svg)](LICENSE)
 
-Create the project Conda environment in `.conda-env`, then activate it and install
-the project in editable mode:
+> **Headline result:** Across 95 monthly Shasta Lake observations, Sentinel-1-derived
+> water area reached an out-of-time Spearman correlation of **0.928** with gauge
+> storage. The isotonic storage estimate achieved **317,488 acre-feet MAE**,
+> compared with **801,362 acre-feet** for seasonal climatology.
+
+<p align="center">
+  <img src="docs/portfolio/shasta_demo.gif" alt="Animated preview of the Shasta Lake radar monitoring dashboard" width="900">
+</p>
+
+**Reservoir SAR** is an end-to-end geospatial data project combining Sentinel-1
+Synthetic Aperture Radar (SAR), raster processing, time-series analysis, and
+hydrological validation. It discovers scenes through STAC, estimates reservoir
+water area, relates that area to California DWR gauge storage, and presents the
+results in an interactive dashboard and browser-based talk deck.
+
+**Study:** Shasta Lake, California · monthly data, January 2019–November 2026 ·
+ascending relative orbit 137.
+
+## Explore
+
+| What | Where |
+| --- | --- |
+| Interactive dashboard | `web/index.html` |
+| Browser talk deck | `web/presentation.html` |
+| Narrated demo (87 seconds) | [MP4](docs/portfolio/reservoir-sar-demo.mp4) |
+| Results and confidence intervals | [RESULTS.md](RESULTS.md) |
+| Demo narration | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) |
+| Resume-ready bullets | [docs/CV_PROJECT_BULLETS.md](docs/CV_PROJECT_BULLETS.md) |
+| Method and failure analysis | [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) |
+
+### Run the dashboard locally
+
+The repository includes a compact results snapshot and radar QA previews, so the
+dashboard can be viewed without downloading the full satellite archive.
+
+From PowerShell in the repository folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run_dashboard.ps1
+```
+
+Open **http://127.0.0.1:8000**. Move the month slider to inspect each observation,
+training/test partition, scene identifier, radar QA preview, water area, gauge
+storage, and (for test dates) estimated storage. Press **Ctrl+C** in the terminal
+to stop the server.
+
+The project presentation is at **http://127.0.0.1:8000/presentation.html**.
+Navigate with the arrow keys or on-screen controls; use **Print / PDF** to export
+a slide deck.
+
+### GitHub Pages
+
+An Actions workflow is configured to publish the static dashboard and deck when
+you push to `main`. To activate it once in the repository:
+
+1. Push the repository to GitHub.
+2. Open **Settings → Pages**.
+3. Set the build and deployment source to **GitHub Actions**.
+4. Open **Actions** and run **Publish dashboard**, or push a change under `web/`.
+
+After a successful deployment, GitHub Pages will display the published URL in the
+workflow summary (normally `https://ahmedlejmi.github.io/reservoir-sar/`).
+
+## Validation results
+
+The area-to-storage curve is fitted using the first **57** dates and evaluated
+on the later **38** dates (October 2023–November 2026). The held-out test period
+is chronological, not a random split.
+
+| Test metric | Result |
+| --- | ---: |
+| Area vs. gauge storage, Spearman ρ | **0.928** (95% interval 0.797–0.959) |
+| Isotonic storage MAE | **317,488 acre-feet** (95% interval 215,362–410,081) |
+| Seasonal climatology MAE | 801,362 acre-feet (95% interval 655,156–940,969) |
+| Skill vs. seasonal climatology | **0.604** (95% interval 0.411–0.760) |
+| Monthly area/storage change correlation | 0.634 across 37 month-to-month pairs |
+
+The static plots below are generated from the same validation artifacts.
+
+<p align="center">
+  <img src="docs/portfolio/shasta_dashboard_preview.png" alt="Responsive Shasta Lake dashboard preview" width="900">
+</p>
+
+<p align="center">
+  <img src="docs/portfolio/shasta_time_series.png" alt="Radar water-area and gauge-storage time series with test-period shading" width="900">
+</p>
+
+<p align="center">
+  <img src="docs/portfolio/shasta_area_storage.png" alt="Chronological training and test observations for area versus gauge storage" width="700">
+</p>
+
+## How it works
+
+1. Search Microsoft Planetary Computer's STAC catalog for Sentinel-1 RTC scenes.
+2. Read a bounded VH raster window and convert positive linear backscatter to dB.
+3. Select candidate water with scene-level Otsu thresholding.
+4. Retain connected water components seeded in Shasta Lake's verified arms.
+5. Measure area on the projected radar grid and match scenes to CDEC storage.
+6. Fit an isotonic (non-decreasing) area-to-storage curve on earlier dates.
+7. Test on later observations and compare with a seasonal climatology baseline.
+8. Serve the processed series through FastAPI and the static dashboard.
+
+**Technology:** Python 3.12, NumPy, pandas, Rasterio, SciPy, scikit-learn,
+PySTAC, Planetary Computer, FastAPI, SVG/HTML/CSS, pytest, Ruff, GitHub Actions.
+
+## Reproduce the analysis
+
+### View the packaged dashboard
+
+No geospatial packages or Conda activation are needed to view the bundled
+snapshot; Python 3 is sufficient:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run_dashboard.ps1
+```
+
+### Run the geospatial processing workflow
+
+Use the **Miniforge Prompt** (or a terminal where `conda` is initialized):
 
 ```powershell
 conda env create --prefix .\.conda-env --file environment.yml
 conda activate .\.conda-env
-python -m pip install -e ".[dev]"
-```
-
-For Python-only lint and test checks on Windows without Conda (does not install the geospatial stack):
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev]"
-```
-
-Run the local checks:
-
-```powershell
-ruff check .
-ruff format --check src scripts tests test.py
-python -m pytest
-```
-
-## Shasta pilot area
-
-The Shasta station and boundary source are recorded in `config/reservoirs.yaml`.
-Generate the buffered area-of-interest GeoJSON with the project environment active:
-
-```powershell
+python -m pip install -e ".[dev,pipeline]"
 python scripts/create_shasta_aoi.py
-```
-
-The script downloads named waterbody polygons from the United States Geological
-Survey National Hydrography Dataset, dissolves them in Universal Transverse
-Mercator zone 10 North, buffers the outline by 1,500 metres, and writes
-`config/aoi/shasta.geojson`. Inspect the generated boundary on a map before using
-it for measurements; it is an initial processing boundary, not a surveyed
-maximum-water shoreline.
-
-## Shasta data-access smoke test
-
-After generating the boundary and activating the project environment, run:
-
-```powershell
 python test.py
-```
-
-The script searches the Microsoft Planetary Computer for Sentinel-1 radar scenes
-intersecting the Shasta boundary from 2019 to the current date. It prints scene
-counts by month and orbit direction (including relative orbit), saves scene
-details to `data/processed/shasta_scene_inventory.csv`, and plots a downsampled
-preview of the latest scene. It retrieves and plots the Shasta gauge storage
-observations, then selects scenes closest to the low, median, and high gauge
-storage quantiles. For those three scenes it reads VH in bounded windows,
-computes an Otsu water threshold, clips the binary mask to the AOI, and retains
-the union of 8-connected components containing the Shasta arm seeds in
-`config/reservoirs.yaml` (individual dry seeds are ignored for that scene). It
-measures area from the raster pixel transform and records pre-filter and retained
-pixel counts, active seeds, valid-data fraction, and orbit metadata. These are
-exploratory baseline masks, not a trained classifier or
-validated storage estimates; visually inspect their QA previews before relying
-on the areas. The first run may take a while because it queries the full scene
-history and reads three full-resolution raster windows. It saves the latest
-radar preview and gauge chart to
-`data/processed/shasta_radar_preview.png` and
-`data/processed/shasta_gauge_storage.png`, the metrics to
-`data/processed/shasta_otsu_baseline.csv`, georeferenced masks under
-`data/processed/shasta_otsu_masks/`, per-component retained/removed diagnostics
-to `data/processed/shasta_otsu_components.csv`, and manual-review composites
-alongside those masks. The QA composites highlight raw candidates discarded by
-seed connectivity in yellow when the component is at least 500 pixels (0.05
-km2 at 10 m resolution) and comes within 100 m of retained water. The CSV keeps
-disconnected components down to 100 pixels as review candidates, including
-those outside the highlight distance. The highlighting filters do not change
-the mask. Local data outputs are ignored by Git.
-
-## Branch-seed robustness experiment
-
-Run the optional six-scene check from the project root with the Conda environment
-active:
-
-```powershell
-python scripts/validate_branch_seed.py
-```
-
-It samples ascending relative-orbit 137 scenes across six gauge-storage
-quantiles and compares the seed-connected mask with a counterfactual mask that
-omits the candidate branch seed. The candidate coordinate is appended in
-memory by the experiment script; it is not part of the production seed list in
-`config/reservoirs.yaml`. Results and QA masks are written under
-`data/processed/`. The current sample found false activations at low and
-mid-low storage, so this candidate is not suitable as a static production seed.
-
-Rebuild the branch-specific reference table and evaluate the exploratory local
-spatial-support rule with:
-
-```powershell
-python scripts/build_branch_benchmark.py
-```
-
-The benchmark records Sentinel-2 support labels, candidate-component area, and
-distance to water retained by the original seven seeds. Its 40 m rule is
-exploratory: six dates are a small sample, and MNDWI/SCL are supporting evidence,
-not ground truth. The script uses local robustness masks and does not change
-production configuration.
-
-Run the independent branch and shadow-control holdout with:
-
-```powershell
-python scripts/run_branch_holdout.py
-```
-
-It writes per-site results to
-`docs/evidence/component-review/branch-holdout-benchmark.csv`. The frozen 40 m
-rule rejected 3 of 4 decisive dry branch cases but missed all 3 separately
-selected water-supported cases. It rejected all 12 decisive dry shadow-control
-cases. The positive-enrichment cases are reported separately because they were
-selected using optical support; the distance-only rule is not suitable for
-production. The original seven production seeds are unchanged.
-
-## Prepare labeling chips
-
-Build the Shasta development chip set with:
-
-```powershell
-python scripts/prepare_labeling_chips.py
-```
-
-This prepares 54 co-registered 256 x 256 chips from 18 scenes, centered on the
-candidate branch, shadow control, and a known-water seed. The manifest and
-rasters are written under Git-ignored `data/labeling/`. Manual labels start at
-255 (unreviewed); Sentinel-2 weak-label suggestions and existing seeded masks
-are provided for review, not as ground truth. Follow
-[`docs/labeling_guideline.md`](docs/labeling_guideline.md) and keep all chips
-from a scene in the same dataset split.
-
-## Weak-label classifier experiment
-
-Run the exploratory scene-grouped Random Forest baseline with:
-
-```powershell
-python scripts/train_weak_label_baseline.py
-```
-
-The model uses VV/VH dB and their difference, trains on 12 scene groups, and
-reserves six whole scene groups for development validation. Its target is the
-unreviewed Sentinel-2 weak-label suggestion, not manual truth. The model and
-metrics are written under Git-ignored `data/models/` and `data/processed/`.
-Current weak-label IoU is 0.445 at the branch and 0.558 at the shadow control;
-this does not establish water accuracy and is not a production model.
-
-## Preliminary gauge validation
-
-Run the monthly Otsu-area experiment and chronological storage evaluation with:
-
-```powershell
 python scripts/run_shasta_temporal_validation.py
 ```
 
-The runner selects one gauge-matched scene per month on ascending relative orbit
-137, resumes completed masks, and fits an isotonic area-to-storage curve on the
-first 60% of dates. The remaining dates are compared with a monthly seasonal
-climatology. Outputs are written under Git-ignored `data/processed/`.
+The scene search and raster processing require internet access. The temporal
+runner checkpoints processed scenes and resumes completed work. Downloaded
+rasters, masks, and intermediate tables are kept under the Git-ignored `data/`
+directory.
 
-The current 2019-2026 run contains 95 monthly scenes. On the later 38-date test
-period, observed area and gauge storage have Spearman rho 0.928; isotonic storage
-MAE is about 317,488 acre-feet versus 801,362 acre-feet for the seasonal baseline
-(skill 0.604). Correlation of monthly area and storage changes is 0.634. Treat
-these as preliminary Shasta results: the Otsu masks are not manually validated,
-10.5% of test areas fall outside the training area range, and this is not
-segmentation accuracy or multi-reservoir validation.
+After a new validation run, regenerate the dashboard snapshot and visual
+presentation assets:
 
-Downloaded data, local credentials, and model weight files are excluded from Git.
+```powershell
+python scripts/build_dashboard.py
+python scripts/generate_portfolio_assets.py
+python scripts/build_pages_assets.py
+```
+
+### Run the API
+
+With the Conda environment installed:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run_api.ps1
+```
+
+Open **http://127.0.0.1:8080/docs**. Endpoints include `/health`, `/reservoirs`,
+`/reservoirs/shasta/timeseries`, and `/reservoirs/shasta/validation`.
+The health and reservoir-catalog routes are immediately available; time-series
+and validation routes require the processed outputs created by the geospatial
+workflow above.
+
+### Tests and quality
+
+```powershell
+.\.conda-env\python.exe -m pytest -q
+.\.conda-env\python.exe -m ruff check src scripts tests test.py
+.\.conda-env\python.exe -m ruff format --check src scripts tests test.py
+```
+
+GitHub Actions runs CI on Python 3.12 for pushes and pull requests.
+
+## Scope and scientific interpretation
+
+This is a research monitoring prototype and a complete Shasta-focused case
+study—not a public operational forecasting service. It currently covers one
+reservoir and one completed relative orbit. Radar shadow, wind, snow/ice,
+threshold variation, and platform changes can affect the mapped area. Sentinel-1C
+test skill is weaker than Sentinel-1A in this sample, though platform, date, and
+season are confounded. About 10.5% of test area measurements lie outside the
+curve-fit range, where isotonic predictions clip.
+
+The results support a measurable relationship for Shasta and demonstrate the
+full processing and evaluation path. More reservoirs, orbit geometries, and
+reviewed in-domain labels are the next steps toward broader generalization.
+
+## Data sources and attribution
+
+- Sentinel-1 RTC: [Microsoft Planetary Computer dataset](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc)
+- Scene catalog: [Planetary Computer STAC API](https://planetarycomputer.microsoft.com/api/stac/v1)
+- Gauge observations: [California DWR CDEC](https://cdec.water.ca.gov/)
+- Processing boundary source: [USGS National Hydrography Dataset](https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer)
+- Exploratory segmentation research: [Sen1Floods11](https://github.com/cloudtostreet/Sen1Floods11)
+
+Review the providers' current terms and attribution requirements before
+redistributing derived datasets.
+
+## Documentation
+
+- [Full results](RESULTS.md)
+- [Model card](docs/MODEL_CARD.md)
+- [Data card](docs/DATA_CARD.md)
+- [Labeling guideline](docs/labeling_guideline.md)
+- [Development log and failure analysis](docs/DEVELOPMENT_LOG.md)
+- [90-second demo script](docs/DEMO_SCRIPT.md)
+- [CV/ATS project bullets](docs/CV_PROJECT_BULLETS.md)
+
+## ATS / skills index
+
+Remote sensing · geospatial data engineering · Synthetic Aperture Radar (SAR) ·
+Sentinel-1 · STAC API · raster processing · Rasterio · time-series analysis ·
+hydrology · water-area estimation · isotonic regression · out-of-time validation ·
+moving-block bootstrap · FastAPI · REST API · responsive dashboard · automated
+testing · CI/CD · GitHub Actions.

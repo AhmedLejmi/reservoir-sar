@@ -5,6 +5,7 @@ import pytest
 from reservoir_sar.hydrology import (
     aggregate_daily_gauge,
     evaluate_temporal_storage,
+    moving_block_bootstrap_intervals,
     select_monthly_scenes,
 )
 
@@ -73,6 +74,7 @@ def test_evaluate_temporal_storage_keeps_later_dates_out_of_fit():
             "acquired_utc": dates,
             "water_area_km2": np.arange(1, 21, dtype=float),
             "gauge_storage_af": np.arange(100, 2100, 100, dtype=float),
+            "platform": ["SENTINEL-1A" if index < 12 else "sentinel-1c" for index in range(20)],
         }
     )
 
@@ -83,6 +85,32 @@ def test_evaluate_temporal_storage_keeps_later_dates_out_of_fit():
     assert metrics["train_end"] < metrics["test_start"]
     assert set(predictions["partition"]) == {"train", "test"}
     assert predictions.loc[predictions["partition"] == "test", "isotonic_storage_af"].notna().all()
+    assert set(metrics["confidence_intervals_95"]) == {
+        "test_area_storage_spearman_rho",
+        "isotonic_storage_mae_af",
+        "seasonal_climatology_mae_af",
+        "skill_vs_seasonal_climatology",
+    }
+    assert set(metrics["test_by_platform"]) == {"SENTINEL-1C"}
+    assert set(metrics["test_by_season"]) <= {"winter", "spring", "summer", "autumn"}
+    assert predictions.loc[predictions["partition"] == "test", "storage_residual_af"].notna().all()
+
+
+def test_moving_block_bootstrap_is_reproducible_and_returns_ordered_intervals():
+    sample = pd.DataFrame(
+        {
+            "water_area_km2": [1, 2, 4, 3, 5, 6],
+            "gauge_storage_af": [100, 200, 300, 250, 400, 500],
+            "isotonic_storage_af": [110, 190, 310, 260, 390, 510],
+            "seasonal_climatology_storage_af": [180, 220, 280, 290, 350, 430],
+        }
+    )
+
+    first = moving_block_bootstrap_intervals(sample, n_bootstrap=100, random_state=7)
+    second = moving_block_bootstrap_intervals(sample, n_bootstrap=100, random_state=7)
+
+    assert first == second
+    assert all(interval[0] <= interval[1] for interval in first.values())
 
 
 def test_evaluate_temporal_storage_rejects_too_few_observations():

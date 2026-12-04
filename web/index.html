@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1d27">
+  <meta name="description" content="Sentinel-1 radar reservoir monitoring at Shasta Lake, validated against California CDEC gauge storage.">
+  <title>Reservoir SAR | Shasta Lake Monitor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #102832;
+      --muted: #647982;
+      --line: #dce6e8;
+      --paper: #f3f7f6;
+      --white: #fff;
+      --navy: #0a1d27;
+      --teal: #087f82;
+      --teal-light: #daf2ee;
+      --amber: #d58a32;
+      --violet: #8062bc;
+      --shadow: 0 16px 40px rgba(17, 49, 59, .08);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: Inter, "Segoe UI", Arial, sans-serif; }
+    a { color: inherit; }
+    .topbar { height: 66px; padding: 0 max(24px, calc((100vw - 1200px) / 2)); display: flex; align-items: center; justify-content: space-between; background: rgba(10,29,39,.98); color: #fff; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 750; letter-spacing: .02em; }
+    .brand-mark { width: 31px; height: 31px; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; display: grid; place-items: center; color: #8de0d1; font-size: 16px; }
+    .toplinks { display: flex; gap: 22px; color: #bfd0d4; font-size: 13px; }
+    .toplinks a { text-decoration: none; } .toplinks a:hover { color: #fff; }
+    main { max-width: 1200px; margin: auto; padding: 30px 24px 60px; }
+    .hero { display: grid; grid-template-columns: 1.3fr .7fr; gap: 32px; align-items: end; padding: 38px 42px; border-radius: 24px; color: #fff; background: radial-gradient(ellipse at 82% 10%, rgba(32,136,135,.38), transparent 35%), linear-gradient(120deg,#0b202b,#123844 78%,#125457); box-shadow: var(--shadow); overflow: hidden; }
+    .eyebrow { color: #91d6cc; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 13px 0 10px; font-size: clamp(36px,5vw,58px); letter-spacing: -.045em; line-height: 1.03; }
+    .hero p { max-width: 620px; color: #d0e0e1; font-size: 16px; line-height: 1.7; margin: 0; }
+    .hero-side { border-left: 1px solid rgba(255,255,255,.2); padding-left: 27px; }
+    .hero-side .big { font-size: 31px; font-weight: 760; letter-spacing: -.04em; }
+    .hero-side .caption { color: #bad1d4; line-height: 1.55; margin: 7px 0 16px; font-size: 13px; }
+    .pill { display: inline-flex; gap: 7px; align-items: center; border: 1px solid rgba(164,224,214,.34); border-radius: 99px; padding: 7px 11px; color: #c3eee5; font-size: 11px; font-weight: 700; }
+    .dot { width: 7px; height: 7px; border-radius: 100%; background: #71d5ae; }
+    .section-heading { display: flex; justify-content: space-between; gap: 16px; align-items: end; margin: 33px 2px 14px; }
+    h2 { margin: 0; font-size: 21px; letter-spacing: -.02em; }
+    .section-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 13px; }
+    .metric { min-height: 123px; border-radius: 16px; border: 1px solid var(--line); background: var(--white); padding: 18px 20px; box-shadow: 0 5px 16px rgba(17,49,59,.025); }
+    .metric-label { color: var(--muted); font-size: 12px; font-weight: 650; }
+    .metric-value { margin-top: 11px; font-size: clamp(23px,3vw,31px); font-weight: 760; letter-spacing: -.045em; color: var(--ink); }
+    .metric-note { margin-top: 5px; color: #85959a; font-size: 11px; }
+    .layout { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(280px,.75fr); gap: 16px; margin-top: 16px; }
+    .panel { border: 1px solid var(--line); border-radius: 18px; background: var(--white); box-shadow: 0 5px 20px rgba(17,49,59,.035); }
+    .chart-panel { padding: 22px 22px 18px; min-width: 0; }
+    .panel-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
+    .panel-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .legend { display: flex; flex-wrap: wrap; justify-content: end; gap: 12px; color: var(--muted); font-size: 11px; }
+    .legend span { display: flex; gap: 6px; align-items: center; }
+    .swatch { width: 17px; height: 3px; border-radius: 3px; background: var(--teal); }
+    .swatch.gauge { background: var(--amber); } .swatch.estimate { background: var(--violet); }
+    #chart { display: block; width: 100%; height: auto; overflow: visible; }
+    #chart text { font-family: inherit; }
+    .chart-grid { stroke: #e8eeee; stroke-width: 1; }
+    .area-line { fill: none; stroke: var(--teal); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+    .gauge-line { fill: none; stroke: var(--amber); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: .9; }
+    .estimate-line { fill: none; stroke: var(--violet); stroke-width: 2; stroke-dasharray: 6 5; stroke-linejoin: round; stroke-linecap: round; }
+    .split-region { fill: #f8f6ed; } .split-line { stroke: #baa667; stroke-width: 1.5; stroke-dasharray: 4 4; }
+    .point-area { fill: var(--teal); stroke: white; stroke-width: 1.5; }
+    .point-selected { fill: #fff; stroke: var(--teal); stroke-width: 3; }
+    .chart-footer { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin: -2px 28px 0 42px; }
+    .slider-row { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; margin: 17px 7px 0; }
+    .slider-row label,.slider-row output { color: var(--muted); font-size: 11px; font-weight: 650; }
+    input[type=range] { width: 100%; accent-color: var(--teal); cursor: pointer; }
+    .detail-panel { padding: 21px; }
+    .selected-date { font-size: 25px; letter-spacing: -.035em; font-weight: 750; margin-top: 7px; }
+    .partition { display: inline-block; margin-top: 8px; border-radius: 99px; padding: 5px 9px; color: #08715f; background: #e2f5ee; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; }
+    .partition.test { color: #805c1f; background: #faf0d9; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0; }
+    .detail-item { padding: 12px; background: #f5f8f7; border-radius: 12px; }
+    .detail-item small { color: var(--muted); display: block; font-size: 10px; }
+    .detail-item strong { display: block; margin-top: 6px; font-size: 14px; }
+    .estimate-note { margin: -8px 0 16px; color: #805c1f; font-size: 10px; line-height: 1.5; }
+    #estimate-note[hidden] { display: none; }
+    .scene { border-top: 1px solid var(--line); padding-top: 14px; }
+    .scene label { color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+    .scene code { display: block; margin-top: 7px; overflow-wrap: anywhere; color: #536a72; font-size: 10px; line-height: 1.5; }
+    .preview { margin-top: 15px; width: 100%; aspect-ratio: 3.2 / 1; object-fit: cover; background: #edf2f2; border-radius: 10px; display: block; }
+    .preview-caption { margin: 7px 0 0; color: #87979b; font-size: 10px; line-height: 1.5; }
+    .split-card { padding: 20px 23px; margin-top: 16px; display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; }
+    .split-card p { margin: 7px 0 0; max-width: 750px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .split-result { color: var(--teal); font-weight: 760; text-align: right; white-space: nowrap; }
+    .lower-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    .info-panel { padding: 21px 23px; }
+    .info-panel p,.info-panel li { color: var(--muted); font-size: 12px; line-height: 1.75; }
+    .info-panel p { margin: 9px 0 0; } .info-panel ul { margin: 9px 0 0; padding-left: 18px; }
+    .footer { margin-top: 28px; padding: 20px 4px; display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); color: #71858b; font-size: 11px; }
+    .footer a { color: #355761; text-decoration: none; font-weight: 650; }
+    #status { color: var(--muted); font-size: 12px; }
+    @media (max-width: 850px) {
+      .hero { grid-template-columns: 1fr; padding: 30px; gap: 22px; }
+      .hero-side { border-left: 0; border-top: 1px solid rgba(255,255,255,.2); padding: 18px 0 0; }
+      .layout { grid-template-columns: 1fr; } .metrics { grid-template-columns: repeat(2,1fr); }
+      .topbar { padding: 0 18px; } main { padding: 18px 16px 44px; }
+    }
+    @media (max-width: 540px) {
+      .toplinks { gap: 12px; font-size: 11px; } .hero { border-radius: 18px; padding: 25px 22px; }
+      .metrics { gap: 8px; } .metric { min-height: 108px; padding: 14px; }
+      .metric-value { font-size: 23px; } .panel-head { display: block; }
+      .legend { justify-content: start; margin-top: 12px; } .chart-panel { padding: 16px 10px; }
+      .detail-panel { padding: 17px; } .split-card { grid-template-columns: 1fr; }
+      .split-result { text-align: left; } .lower-grid { grid-template-columns: 1fr; }
+      .footer { flex-direction: column; } .section-heading { display: block; }
+      .section-heading p { margin-top: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Reservoir SAR home">
+      <span class="brand-mark">≈</span><span>RESERVOIR <span style="color:#8de0d1">SAR</span></span>
+    </a>
+    <nav class="toplinks" aria-label="Project links">
+      <a href="presentation.html">Talk deck ↗</a>
+      <a href="#results">Results</a>
+      <a href="#method">Method</a>
+      <a href="https://github.com/AhmedLejmi/reservoir-sar">GitHub ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Remote sensing · Hydrology · California</div>
+        <h1>Reading reservoir<br>levels from radar.</h1>
+        <p>Sentinel-1 observations reveal how Shasta Lake’s surface area changes through time. Compare the satellite signal with California’s daily gauge record in an out-of-time evaluation.</p>
+      </div>
+      <div class="hero-side">
+        <div class="big">Shasta Lake, CA</div>
+        <div class="caption">95 matched monthly observations · January 2019 – November 2026<br>Ascending relative orbit 137</div>
+        <span class="pill"><span class="dot"></span> Gauge comparison complete</span>
+      </div>
+    </section>
+
+    <section id="results">
+      <div class="section-heading">
+        <h2>At a glance</h2>
+        <p>38 later observations held out from curve fitting</p>
+      </div>
+      <div class="metrics" id="metrics" aria-live="polite"></div>
+      <div class="layout">
+        <section class="panel chart-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Surface area &amp; reservoir storage</h2>
+              <p>Monthly satellite estimate compared with CDEC gauge observations</p>
+            </div>
+            <div class="legend" aria-label="Chart legend">
+              <span><i class="swatch"></i> Radar area</span>
+              <span><i class="swatch gauge"></i> Gauge storage</span>
+              <span><i class="swatch estimate"></i> Estimated storage</span>
+            </div>
+          </div>
+          <svg id="chart" viewBox="0 0 900 340" role="img" aria-label="Interactive time-series chart. Teal line is radar water area in square kilometres, amber line is observed gauge storage, and purple dashed line is estimated storage."></svg>
+          <div class="chart-footer"><span>Water area · km²</span><span>Storage · acre-feet</span></div>
+          <div class="slider-row">
+            <label for="date-slider">Selected month</label>
+            <input id="date-slider" type="range" min="0" max="0" value="0" aria-label="Select monthly observation">
+            <output id="slider-date" for="date-slider">—</output>
+          </div>
+        </section>
+        <aside class="panel detail-panel" aria-live="polite">
+          <div class="eyebrow" style="color:var(--teal)">Selected observation</div>
+          <div class="selected-date" id="selected-date">Loading…</div>
+          <span id="partition" class="partition">—</span>
+          <div class="detail-grid">
+            <div class="detail-item"><small>Radar water area</small><strong id="selected-area">—</strong></div>
+            <div class="detail-item"><small>Gauge storage</small><strong id="selected-gauge">—</strong></div>
+            <div class="detail-item"><small>Estimated storage</small><strong id="selected-estimate">—</strong></div>
+            <div class="detail-item"><small>Satellite platform</small><strong id="selected-platform">—</strong></div>
+          </div>
+          <p class="estimate-note" id="estimate-note" hidden></p>
+          <div class="scene">
+            <label>Acquisition scene</label>
+            <code id="selected-scene">—</code>
+            <img class="preview" id="scene-preview" alt="Radar and water-mask quality review for selected monthly scene" hidden>
+            <p class="preview-caption" id="preview-caption">Scene QA preview for the selected observation.</p>
+          </div>
+        </aside>
+      </div>
+      <section class="panel split-card">
+        <div>
+          <h2>Testing the signal on future dates</h2>
+          <p>The monotonic area-to-storage curve is fitted using the first 60% of the timeline. Its predictions are evaluated on the later 40%, then compared with a month-of-year climatology baseline. The shaded region in the chart marks the test period.</p>
+        </div>
+        <div class="split-result" id="test-range">—</div>
+      </section>
+    </section>
+
+    <section class="lower-grid" id="method">
+      <article class="panel info-panel">
+        <h2>From radar to storage</h2>
+        <p>Sentinel-1 VH backscatter is converted from linear power to decibels. Otsu thresholding separates the scene’s backscatter distribution into candidate classes; a connected-component step anchored at configured lake-arm seeds limits the mask to the reservoir. Pixel area is measured on the projected radar grid, then an isotonic regression maps water area to gauge storage.</p>
+      </article>
+      <article class="panel info-panel">
+        <h2>How to read these results</h2>
+        <p>A test-period Spearman correlation of 0.928 indicates that estimated surface area and measured storage generally move together. The storage estimate has a mean absolute error of 317,488 acre-feet, lower than the 801,362 acre-feet seasonal baseline. Monthly changes correlate at 0.634. This is a research monitoring prototype, not an operational forecast.</p>
+      </article>
+      <article class="panel info-panel">
+        <h2>Study boundaries</h2>
+        <ul>
+          <li>One reservoir and one completed relative orbit.</li>
+          <li>Platform changes and seasonal effects require continued monitoring.</li>
+          <li>10.5% of test areas are outside the training range for the fitted curve.</li>
+          <li>Wind, radar shadow, snow and ice can affect the water signal.</li>
+        </ul>
+      </article>
+      <article class="panel info-panel">
+        <h2>Data &amp; reproducibility</h2>
+        <p>Radar scenes: Microsoft Planetary Computer Sentinel-1 RTC. Reference observations: California DWR CDEC station SHA. Scene inventory, processing, validation, and dashboard data are built with the included Python scripts. The repository documents the data sources, methodology, results, tests, and known constraints.</p>
+      </article>
+    </section>
+    <footer class="footer">
+      <span>Reservoir SAR · Shasta Lake monitoring study · Data through November 2026</span>
+      <span><a href="https://github.com/AhmedLejmi/reservoir-sar">Source &amp; reproducibility on GitHub ↗</a></span>
+    </footer>
+    <p id="status" role="status"></p>
+  </main>
+<script>
+const number = (value, digits = 0) => value == null ? "Not available" :
+  Number(value).toLocaleString(undefined, {maximumFractionDigits: digits, minimumFractionDigits: digits});
+const shortDate = value => new Date(`${value}T00:00:00Z`).toLocaleDateString(undefined, {
+  year: "numeric", month: "short", timeZone: "UTC"
+});
+
+function renderCards(metrics) {
+  const cards = [
+    [metrics.test_area_storage_spearman_rho.toFixed(3), "Out-of-time Spearman ρ", "Rank association on unseen dates"],
+    [`${number(metrics.isotonic_storage_mae_af / 1000)}K AF`, "Storage mean absolute error", `${number(metrics.isotonic_storage_mae_af)} acre-feet on test data`],
+    [metrics.skill_vs_seasonal_climatology.toFixed(3), "Skill vs. seasonal baseline", "Compared with month-of-year climatology"],
+    [String(metrics.n_observations), "Monthly observations", `${metrics.n_train} curve-fit · ${metrics.n_test} held-out test observations`]
+  ];
+  document.querySelector("#metrics").innerHTML = cards.map(([value, label, note]) =>
+    `<article class="metric"><div class="metric-label">${label}</div><div class="metric-value">${value}</div><div class="metric-note">${note}</div></article>`
+  ).join("");
+}
+
+function drawChart(rows, metrics, selectedIndex) {
+  const svg = document.querySelector("#chart");
+  const W = 900, H = 340, L = 65, R = 65, T = 26, B = 44;
+  const PW = W-L-R, PH = H-T-B;
+  const dates = rows.map(r => Date.parse(`${r.date}T00:00:00Z`));
+  const area = rows.map(r => r.water_area_km2);
+  const gauge = rows.map(r => r.gauge_storage_af);
+  const estimates = rows.map(r => r.isotonic_storage_af);
+  const minDate = Math.min(...dates), maxDate = Math.max(...dates);
+  const minArea = Math.min(...area), maxArea = Math.max(...area);
+  const minStorage = Math.min(...gauge), maxStorage = Math.max(...gauge);
+  const x = t => L + (t-minDate)/(maxDate-minDate)*PW;
+  const ya = v => T + PH - (v-minArea)/(maxArea-minArea)*PH;
+  const ys = v => T + PH - (v-minStorage)/(maxStorage-minStorage)*PH;
+  const splitDate = Date.parse(`${metrics.test_start}T00:00:00Z`);
+  const splitX = x(splitDate);
+  const path = (values, scale) => values.reduce((result, value, i) => {
+    if (value == null || !Number.isFinite(Number(value))) return result;
+    return result + `${result ? "L" : "M"}${x(dates[i]).toFixed(1)},${scale(Number(value)).toFixed(1)} `;
+  }, "");
+  const yTicks = Array.from({length: 5}, (_, i) => i/4);
+  const grid = yTicks.map(f => {
+    const py = T + PH*f;
+    return `<line class="chart-grid" x1="${L}" x2="${W-R}" y1="${py}" y2="${py}"/>`;
+  }).join("");
+  const dots = rows.map((row, i) => {
+    const cx = x(dates[i]), cy = ya(row.water_area_km2);
+    return `<circle class="${i === selectedIndex ? "point-selected" : "point-area"}" cx="${cx}" cy="${cy}" r="${i === selectedIndex ? 6 : 3.3}"><title>${row.date}: ${number(row.water_area_km2,1)} km²</title></circle>`;
+  }).join("");
+  const ticks = [0,.25,.5,.75,1].map(f => {
+    const date = new Date(minDate + (maxDate-minDate)*f).getUTCFullYear();
+    const px = L + PW*f;
+    return `<text x="${px}" y="${H-14}" fill="#71858b" font-size="11" text-anchor="middle">${date}</text>`;
+  }).join("");
+  const areaLabels = yTicks.map(f => {
+    const v = maxArea - f*(maxArea-minArea);
+    return `<text x="${L-9}" y="${T+PH*f+4}" fill="#087f82" font-size="10" text-anchor="end">${v.toFixed(0)}</text>`;
+  }).join("");
+  const gaugeLabels = yTicks.map(f => {
+    const v = maxStorage - f*(maxStorage-minStorage);
+    return `<text x="${W-R+9}" y="${T+PH*f+4}" fill="#c17b2c" font-size="10">${(v/1e6).toFixed(1)}M</text>`;
+  }).join("");
+  const selectedX = x(dates[selectedIndex]);
+  svg.innerHTML = `
+    <rect class="split-region" x="${splitX}" y="${T}" width="${Math.max(0,W-R-splitX)}" height="${PH}"/>
+    ${grid}
+    <line class="split-line" x1="${splitX}" x2="${splitX}" y1="${T}" y2="${T+PH}"/>
+    <text x="${Math.min(splitX+8,W-R-95)}" y="${T+14}" fill="#8d7a45" font-size="10">HELD-OUT TEST</text>
+    <path class="area-line" d="${path(area,ya)}"/>
+    <path class="gauge-line" d="${path(gauge,ys)}"/>
+    <path class="estimate-line" d="${path(estimates,ys)}"/>
+    ${dots}
+    <line x1="${selectedX}" x2="${selectedX}" y1="${T}" y2="${T+PH}" stroke="#0a1d27" stroke-opacity=".28" stroke-dasharray="2 4"/>
+    ${areaLabels}${gaugeLabels}${ticks}
+    <text x="${L}" y="14" fill="#087f82" font-size="10" font-weight="700">AREA · km²</text>
+    <text x="${W-R}" y="14" fill="#c17b2c" font-size="10" text-anchor="end" font-weight="700">STORAGE · MILLION AF</text>`;
+}
+
+function renderSelected(rows, index, metrics) {
+  const row = rows[index];
+  document.querySelector("#selected-date").textContent = shortDate(row.date);
+  const partition = document.querySelector("#partition");
+  partition.textContent = row.partition === "test" ? "Held-out test" : "Curve fit";
+  partition.className = `partition ${row.partition === "test" ? "test" : ""}`;
+  document.querySelector("#selected-area").textContent = `${number(row.water_area_km2,1)} km²`;
+  document.querySelector("#selected-gauge").textContent = `${number(row.gauge_storage_af)} AF`;
+  document.querySelector("#selected-estimate").textContent =
+    row.isotonic_storage_af == null ? "Fit period" : `${number(row.isotonic_storage_af)} AF`;
+  const [trainMin, trainMax] = metrics.train_area_range_km2;
+  const outsideFitRange = row.water_area_km2 < trainMin || row.water_area_km2 > trainMax;
+  const estimateNote = document.querySelector("#estimate-note");
+  estimateNote.hidden = row.isotonic_storage_af == null || !outsideFitRange;
+  estimateNote.textContent = "Area is outside the curve-fit range; this isotonic estimate is clipped to the training range.";
+  document.querySelector("#selected-platform").textContent = row.platform || "—";
+  document.querySelector("#selected-scene").textContent = row.scene_id;
+  document.querySelector("#slider-date").textContent = shortDate(row.date);
+  const preview = document.querySelector("#scene-preview");
+  if (row.preview_path) {
+    preview.src = row.preview_path;
+    preview.hidden = false;
+  } else {
+    preview.hidden = true;
+  }
+}
+
+async function loadDashboard() {
+  const response = await fetch("data/shasta.json");
+  if (!response.ok) throw new Error(`Could not load dashboard data (${response.status})`);
+  const data = await response.json();
+  const metrics = data.metrics;
+  const rows = data.observations.filter(row => row.water_area_km2 != null);
+  renderCards(metrics);
+  document.querySelector("#test-range").textContent =
+    `${metrics.test_start} → ${metrics.test_end}`;
+  const slider = document.querySelector("#date-slider");
+  slider.max = String(rows.length - 1);
+  slider.value = String(rows.length - 1);
+  const update = () => {
+    const index = Number(slider.value);
+    drawChart(rows, metrics, index);
+    renderSelected(rows, index, metrics);
+  };
+  slider.addEventListener("input", update);
+  update();
+  document.querySelector("#status").textContent =
+    `Loaded ${rows.length} monthly observations. Test period: ${metrics.test_start} to ${metrics.test_end}.`;
+}
+
+loadDashboard().catch(error => {
+  document.querySelector("#status").textContent = `Dashboard data could not be loaded: ${error.message}`;
+});
+</script>
+</body>
+</html>
