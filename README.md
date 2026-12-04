@@ -104,6 +104,14 @@ The static plots below are generated from the same validation artifacts.
 7. Test on later observations and compare with a seasonal climatology baseline.
 8. Serve the processed series through FastAPI and the static dashboard.
 
+### From radar to water mask
+
+<p align="center">
+  <img src="docs/portfolio/shasta_mask_workflow.jpg" alt="Four stages of Shasta Lake water-mask processing: radar backscatter, Otsu candidates, seed-connected water, and the final mask overlay" width="1000">
+</p>
+
+<p align="center"><em>Example high-storage scene from 28 April 2019. The panels show VH backscatter, raw Otsu candidates, the multi-seed connected mask, and the retained-water overlay.</em></p>
+
 **Technology:** Python 3.12, NumPy, pandas, Rasterio, SciPy, scikit-learn,
 PySTAC, Planetary Computer, FastAPI, SVG/HTML/CSS, pytest, Ruff, GitHub Actions.
 

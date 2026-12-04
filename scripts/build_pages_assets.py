@@ -8,6 +8,7 @@ REQUIRED_ASSETS = (
     "shasta_demo.gif",
     "shasta_dashboard_preview.png",
     "shasta_area_storage.png",
+    "shasta_mask_workflow.jpg",
     "shasta_results_card.png",
     "shasta_time_series.png",
 )

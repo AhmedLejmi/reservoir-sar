@@ -8,6 +8,13 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
 ASSETS = ROOT / "docs" / "portfolio"
+MASK_EVIDENCE = (
+    ROOT
+    / "docs"
+    / "evidence"
+    / "multi-seed"
+    / "high_20190428_S1A_IW_GRDH_1SDV_20190428T020010_20190428T020035_026984_03099C_rtc_qa.png"
+)
 
 
 def font(size, bold=False):
@@ -298,6 +305,21 @@ def generate_dashboard_preview(predictions, gauge, metrics):
     image.save(ASSETS / "shasta_dashboard_preview.png")
 
 
+def generate_mask_workflow():
+    if not MASK_EVIDENCE.is_file():
+        raise FileNotFoundError(f"Missing mask QA image: {MASK_EVIDENCE}")
+    with Image.open(MASK_EVIDENCE) as source:
+        image = source.convert("RGB")
+        image.thumbnail((1800, 900), Image.Resampling.LANCZOS)
+        image.save(
+            ASSETS / "shasta_mask_workflow.jpg",
+            "JPEG",
+            quality=88,
+            optimize=True,
+            progressive=True,
+        )
+
+
 def main():
     ASSETS.mkdir(parents=True, exist_ok=True)
     predictions = pd.read_csv(PROCESSED / "shasta_temporal_predictions_r137.csv")
@@ -310,6 +332,7 @@ def main():
     generate_metric_card(metrics)
     generate_demo_gif(predictions, metrics)
     generate_dashboard_preview(predictions, gauge, metrics)
+    generate_mask_workflow()
     print(f"Generated portfolio assets in {ASSETS.relative_to(ROOT)}.")
 
 

@@ -91,6 +91,11 @@
     .info-panel { padding: 21px 23px; }
     .info-panel p,.info-panel li { color: var(--muted); font-size: 12px; line-height: 1.75; }
     .info-panel p { margin: 9px 0 0; } .info-panel ul { margin: 9px 0 0; padding-left: 18px; }
+    .mask-showcase { margin-top: 16px; padding: 22px 24px; }
+    .mask-showcase .section-heading { margin: 0 2px 14px; }
+    .mask-showcase figure { margin: 0; }
+    .mask-showcase img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .mask-showcase figcaption { margin-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.6; }
     .footer { margin-top: 28px; padding: 20px 4px; display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); color: #71858b; font-size: 11px; }
     .footer a { color: #355761; text-decoration: none; font-weight: 650; }
     #status { color: var(--muted); font-size: 12px; }
@@ -106,6 +111,7 @@
       .metric-value { font-size: 23px; } .panel-head { display: block; }
       .legend { justify-content: start; margin-top: 12px; } .chart-panel { padding: 16px 10px; }
       .detail-panel { padding: 17px; } .split-card { grid-template-columns: 1fr; }
+      .mask-showcase { padding: 16px; }
       .split-result { text-align: left; } .lower-grid { grid-template-columns: 1fr; }
       .footer { flex-direction: column; } .section-heading { display: block; }
       .section-heading p { margin-top: 6px; }
@@ -191,6 +197,17 @@
         </div>
         <div class="split-result" id="test-range">—</div>
       </section>
+    </section>
+
+    <section class="panel mask-showcase" id="mask-example">
+      <div class="section-heading">
+        <h2>From radar signal to water mask</h2>
+        <p>One Shasta scene, shown step by step</p>
+      </div>
+      <figure>
+        <img src="assets/shasta_mask_workflow.jpg" alt="Four-panel example showing VH radar backscatter, raw Otsu water candidates, the multi-seed connected mask, and the final water-mask overlay">
+        <figcaption>Example high-storage scene from 28 April 2019. Red shows retained water pixels; cyan marks the processing boundary.</figcaption>
+      </figure>
     </section>
 
     <section class="lower-grid" id="method">

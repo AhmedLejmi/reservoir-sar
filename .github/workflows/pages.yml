@@ -30,6 +30,7 @@ jobs:
           cp docs/portfolio/shasta_demo.gif web/assets/
           cp docs/portfolio/shasta_dashboard_preview.png web/assets/
           cp docs/portfolio/shasta_area_storage.png web/assets/
+          cp docs/portfolio/shasta_mask_workflow.jpg web/assets/
           cp docs/portfolio/shasta_results_card.png web/assets/
           cp docs/portfolio/shasta_time_series.png web/assets/
       - uses: actions/upload-pages-artifact@v3
