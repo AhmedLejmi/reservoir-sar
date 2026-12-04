@@ -12,8 +12,8 @@ from rasterio.errors import RasterioIOError
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import test as baseline_pipeline
 from reservoir_sar.hydrology import evaluate_temporal_storage, select_monthly_scenes
+from scripts import test as baseline_pipeline
 
 INVENTORY_PATH = ROOT / "data" / "processed" / "shasta_scene_inventory.csv"
 GAUGE_PATH = ROOT / "data" / "processed" / "shasta_gauge_daily.csv"
@@ -96,7 +96,9 @@ def main():
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive.")
     if not INVENTORY_PATH.exists():
-        raise FileNotFoundError("Run python test.py once to create the Shasta scene inventory.")
+        raise FileNotFoundError(
+            "Run python scripts/test.py once to create the Shasta scene inventory."
+        )
 
     inventory = pd.read_csv(INVENTORY_PATH)
     gauge = baseline_pipeline.cdec_daily("SHA", sensor=15, start="2019-01-01")

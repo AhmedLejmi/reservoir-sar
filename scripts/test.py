@@ -27,7 +27,7 @@ from reservoir_sar.baseline import (
 )
 from reservoir_sar.hydrology import aggregate_daily_gauge
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 AOI_PATH = ROOT / "config" / "aoi" / "shasta.geojson"
 INVENTORY_PATH = ROOT / "data" / "processed" / "shasta_scene_inventory.csv"
 RADAR_PLOT_PATH = ROOT / "data" / "processed" / "shasta_radar_preview.png"

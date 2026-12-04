@@ -43,16 +43,28 @@ ascending relative orbit 137.
 The repository includes a compact results snapshot and radar QA previews, so the
 dashboard can be viewed without downloading the full satellite archive.
 
-From PowerShell in the repository folder:
+From the repository root on macOS, Linux, or Windows:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\run_dashboard.ps1
+```sh
+make serve
 ```
 
 Open **http://127.0.0.1:8000**. Move the month slider to inspect each observation,
 training/test partition, scene identifier, radar QA preview, water area, gauge
 storage, and (for test dates) estimated storage. Press **Ctrl+C** in the terminal
 to stop the server.
+
+If GNU Make is unavailable, run the equivalent Python command:
+
+```sh
+python3 -m http.server 8000 --directory web
+```
+
+On Windows, the PowerShell launcher is also available:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run_dashboard.ps1
+```
 
 The project presentation is at **http://127.0.0.1:8000/presentation.html**.
 Navigate with the arrow keys or on-screen controls; use **Print / PDF** to export
@@ -121,21 +133,22 @@ PySTAC, Planetary Computer, FastAPI, SVG/HTML/CSS, pytest, Ruff, GitHub Actions.
 No geospatial packages or Conda activation are needed to view the bundled
 snapshot; Python 3 is sufficient:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\run_dashboard.ps1
+```sh
+make serve
 ```
 
 ### Run the geospatial processing workflow
 
-Use the **Miniforge Prompt** (or a terminal where `conda` is initialized):
+Run these commands from the repository root in a terminal where Conda is
+initialized:
 
-```powershell
-conda env create --prefix .\.conda-env --file environment.yml
-conda activate .\.conda-env
-python -m pip install -e ".[dev,pipeline]"
-python scripts/create_shasta_aoi.py
-python test.py
-python scripts/run_shasta_temporal_validation.py
+```sh
+conda env create --prefix ./.conda-env --file environment.yml
+conda activate ./.conda-env
+make install
+make aoi
+make scenes
+make validate
 ```
 
 The scene search and raster processing require internet access. The temporal
@@ -146,18 +159,16 @@ directory.
 After a new validation run, regenerate the dashboard snapshot and visual
 presentation assets:
 
-```powershell
-python scripts/build_dashboard.py
-python scripts/generate_portfolio_assets.py
-python scripts/build_pages_assets.py
+```sh
+make portfolio
 ```
 
 ### Run the API
 
-With the Conda environment installed:
+With the Conda environment activated:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\run_api.ps1
+```sh
+make api
 ```
 
 Open **http://127.0.0.1:8080/docs**. Endpoints include `/health`, `/reservoirs`,
@@ -168,10 +179,8 @@ workflow above.
 
 ### Tests and quality
 
-```powershell
-.\.conda-env\python.exe -m pytest -q
-.\.conda-env\python.exe -m ruff check src scripts tests test.py
-.\.conda-env\python.exe -m ruff format --check src scripts tests test.py
+```sh
+make test
 ```
 
 GitHub Actions runs CI on Python 3.12 for pushes and pull requests.

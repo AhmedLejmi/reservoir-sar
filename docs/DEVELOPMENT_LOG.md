@@ -15,7 +15,7 @@
 
 ### 2. `.venv` and `.conda-env` were confused
 
-- **Symptom:** `python test.py` raised `ModuleNotFoundError: matplotlib` even though Matplotlib was declared for the project environment.
+- **Symptom:** Running the scene-preparation script raised `ModuleNotFoundError: matplotlib` even though Matplotlib was declared for the project environment.
 - **Cause:** The active VS Code terminal was using `.venv`, while the geospatial dependencies were installed in the Miniforge-created `.conda-env`.
 - **Resolution:** Run geospatial scripts with `& .\\.conda-env\\python.exe ...`; install the project editable in that environment with `python -m pip install -e .`. Use `.venv` for lightweight development tools only when its dependencies are installed.
 - **Verification:** The explicit Conda interpreter completed the STAC scene search and CDEC gauge query.
@@ -31,8 +31,8 @@
 
 - **Symptom:** Matplotlib selected `QtAgg` and opened a blank window; the script returned without useful plots.
 - **Diagnosis:** A minimal Agg probe exited with code 1 during `figure.canvas.draw()` without a Python traceback. Downgrading Matplotlib from 3.11.2 to 3.10.9 did not fix it; ordinary file writes and Pillow PNG saves worked.
-- **Resolution:** Replace Matplotlib rendering in `test.py` with Pillow-generated PNGs and declare Pillow in `environment.yml`. Restore Matplotlib to its original version.
-- **Verification:** `test.py` printed save confirmations and produced visible radar and gauge images in `data/processed/`.
+- **Resolution:** Replace Matplotlib rendering in `scripts/test.py` with Pillow-generated PNGs and declare Pillow in `environment.yml`. Restore Matplotlib to its original version.
+- **Verification:** `scripts/test.py` printed save confirmations and produced visible radar and gauge images in `data/processed/`.
 
 ### 5. GDAL data warning
 
