@@ -3,6 +3,9 @@
 Use only the bullets that fit the target role. Keep the project name and links
 consistent with the public repository.
 
+**Repository:** https://github.com/AhmedLejmi/reservoir-sar · **Live dashboard:**
+https://ahmedlejmi.github.io/reservoir-sar/
+
 ## Geospatial / remote sensing
 
 - Built a Python geospatial pipeline that queried Sentinel-1 RTC scenes through
@@ -29,6 +32,3 @@ Python · geospatial data · remote sensing · Synthetic Aperture Radar (SAR) ·
 Sentinel-1 · STAC · raster processing · Rasterio · NumPy · pandas · time-series
 analysis · hydrology · isotonic regression · validation · bootstrap confidence
 intervals · FastAPI · REST API · GitHub Actions · CI
-
-Replace this local file path with the public repository and deployed dashboard
-URLs once GitHub Pages has been enabled and the site is live.

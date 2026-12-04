@@ -29,8 +29,10 @@ ascending relative orbit 137.
 
 | What | Where |
 | --- | --- |
-| Interactive dashboard | `web/index.html` |
-| Browser talk deck | `web/presentation.html` |
+| Live interactive dashboard | [ahmedlejmi.github.io/reservoir-sar](https://ahmedlejmi.github.io/reservoir-sar/) |
+| Live browser talk deck | [Presentation](https://ahmedlejmi.github.io/reservoir-sar/presentation.html) |
+| Dashboard source | [`web/index.html`](web/index.html) |
+| Talk deck source | [`web/presentation.html`](web/presentation.html) |
 | Narrated demo (87 seconds) | [MP4](docs/portfolio/reservoir-sar-demo.mp4) |
 | Results and confidence intervals | [RESULTS.md](RESULTS.md) |
 | Demo narration | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) |
@@ -59,16 +61,9 @@ a slide deck.
 
 ### GitHub Pages
 
-An Actions workflow is configured to publish the static dashboard and deck when
-you push to `main`. To activate it once in the repository:
-
-1. Push the repository to GitHub.
-2. Open **Settings → Pages**.
-3. Set the build and deployment source to **GitHub Actions**.
-4. Open **Actions** and run **Publish dashboard**, or push a change under `web/`.
-
-After a successful deployment, GitHub Pages will display the published URL in the
-workflow summary (normally `https://ahmedlejmi.github.io/reservoir-sar/`).
+The dashboard and talk deck are live at
+[https://ahmedlejmi.github.io/reservoir-sar/](https://ahmedlejmi.github.io/reservoir-sar/).
+The **Publish dashboard** GitHub Actions workflow deploys updates from `main`.
 
 ## Validation results
 
