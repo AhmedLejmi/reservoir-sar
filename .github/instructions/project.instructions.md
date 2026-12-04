@@ -882,7 +882,6 @@ Use one template for every decision: **decision, alternatives considered, why th
 - [ ] README top screen shows the result, a GIF and the run command
 - [ ] Model card, data card, `RESULTS.md` and decision records committed
 - [ ] Demo video recorded; slides rehearsed twice; backup slides ready
-- [ ] Resume bullets updated with measured numbers, plus repo and demo links
 
 ### 5.2 Ideas for extending the project
 

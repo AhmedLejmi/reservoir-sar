@@ -36,7 +36,6 @@ ascending relative orbit 137.
 | Narrated demo (87 seconds) | [MP4](docs/portfolio/reservoir-sar-demo.mp4) |
 | Results and confidence intervals | [RESULTS.md](RESULTS.md) |
 | Demo narration | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) |
-| Resume-ready bullets | [docs/CV_PROJECT_BULLETS.md](docs/CV_PROJECT_BULLETS.md) |
 | Method and failure analysis | [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) |
 
 ### Run the dashboard locally
@@ -210,12 +209,3 @@ redistributing derived datasets.
 - [Labeling guideline](docs/labeling_guideline.md)
 - [Development log and failure analysis](docs/DEVELOPMENT_LOG.md)
 - [90-second demo script](docs/DEMO_SCRIPT.md)
-- [CV/ATS project bullets](docs/CV_PROJECT_BULLETS.md)
-
-## ATS / skills index
-
-Remote sensing · geospatial data engineering · Synthetic Aperture Radar (SAR) ·
-Sentinel-1 · STAC API · raster processing · Rasterio · time-series analysis ·
-hydrology · water-area estimation · isotonic regression · out-of-time validation ·
-moving-block bootstrap · FastAPI · REST API · responsive dashboard · automated
-testing · CI/CD · GitHub Actions.
