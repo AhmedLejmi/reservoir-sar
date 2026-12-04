@@ -18,12 +18,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
-import test as pipeline
 from reservoir_sar.branch_benchmark import (
     binary_metrics,
     classify_optical_support,
     local_support_prediction,
 )
+from scripts import test as pipeline
 
 OUTPUT_PATH = ROOT / "docs" / "evidence" / "component-review" / "branch-holdout-benchmark.csv"
 BRANCH_SITE = ("branch", -122.349264, 40.846265)

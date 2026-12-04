@@ -7,7 +7,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import test as pipeline
+from scripts import test as pipeline
 
 OUTPUT_PATH = ROOT / "data" / "processed" / "shasta_branch_seed_robustness.csv"
 START_DATE = "2019-01-01"
